@@ -62,7 +62,7 @@ public sealed class MenuNuevo : Flyout
 
     private static Button Boton(string texto, Action alTocar)
     {
-        var etiqueta = VentanaPanel.Texto(texto, 12, "#F2F5F9", false);
+        var etiqueta = Estilo.Texto(texto, 12, Estilo.Claro);
         etiqueta.TextTrimming = TextTrimming.PrefixCharacterEllipsis;
         var b = new Button
         {
@@ -80,6 +80,7 @@ public sealed class MenuNuevo : Flyout
     {
         Hide();
         // El panel va siempre encima y taparia el selector.
+        var arriba = _ventana.Topmost;
         _ventana.Topmost = false;
         try
         {
@@ -88,7 +89,7 @@ public sealed class MenuNuevo : Flyout
             if (elegidas.FirstOrDefault()?.TryGetLocalPath() is { } ruta) Intentar(() => Carpetas.Agregar(ruta));
         }
         catch (Exception ex) { _avisar("No pude abrir el selector de carpetas: " + ex.Message); }
-        finally { _ventana.Topmost = true; }
+        finally { _ventana.Topmost = arriba; }
     }
 
     private void Intentar(Action accion)

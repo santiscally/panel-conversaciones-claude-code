@@ -21,10 +21,11 @@ chmod +x "$casa/.local/bin/conversaciones"
 setup --instalar > "$casa/instalar.txt"
 verificar "no ejecuta el binario viejo"   '[ ! -e "$casa/viejo-ejecutado" ]'
 estado="$(setup)"
+verificar "instala el icono"              '[ -s "$casa/.local/share/icons/hicolor/256x256/apps/hilos-de-claudio.png" ]'
 verificar "crea el autostart"             'grep -q "^Exec=$casa/.local/bin/conversaciones$" "$casa/.config/autostart/conversaciones.desktop"'
 verificar "registra hooks y statusLine"   'grep -q vigilar "$casa/.claude/settings.json" && grep -q "luego .mi-barra" "$casa/.claude/settings.json"'
 verificar "el estado los da por buenos"   'grep -q "ok.*guardado al 95%" <<<"$estado" && grep -q "ok.*arranque con la sesion" <<<"$estado"'
 
 setup --desinstalar > /dev/null
 verificar "devuelve el settings original" '[ "$(tr -d " \n" < "$casa/.claude/settings.json")" = "$original" ]'
-verificar "saca autostart y binario"      '[ ! -e "$casa/.config/autostart/conversaciones.desktop" ] && [ ! -e "$casa/.local/bin/conversaciones" ]'
+verificar "saca icono, autostart y binario" '[ ! -e "$casa/.local/share/icons/hicolor/256x256/apps/hilos-de-claudio.png" ] && [ ! -e "$casa/.config/autostart/conversaciones.desktop" ] && [ ! -e "$casa/.local/bin/conversaciones" ]'

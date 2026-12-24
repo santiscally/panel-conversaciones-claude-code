@@ -12,11 +12,19 @@ pantalla -- y el XAML se parece lo suficiente como para mudar el diseño.
 
 QUE ANDA HOY
 ------------
-  - Lista las conversaciones guardadas con titulo, proyecto, barra de contexto,
-    recap y etiquetas. Se refresca solo cada 30 s.
-  - Un click reabre la conversacion en la terminal del escritorio.
+  - Lista las conversaciones guardadas con el nombre que tienen en Claude Code,
+    proyecto, rama, barra de contexto, recap (o el ultimo pedido) y etiquetas.
+    Se actualiza apenas una charla trae datos nuevos.
+  - Un punto azul marca las que estan abiertas, y el borde se ilumina mientras
+    Claude trabaja. Las dos cosas salen de ~/.claude/sessions.
+  - Un click reabre la conversacion en la terminal del escritorio. Si ya esta
+    abierta, trae esa terminal al frente (solo en GNOME Terminal).
+  - Muestra la cuota diaria y la semanal, con la hora en que se renuevan.
+  - Se estira por los costados y por abajo, se colapsa, se fija con el candado y
+    recuerda donde quedo, en ~/.config/conversaciones/ventana.json.
   - El "+" empieza un chat nuevo en la carpeta que elijas: tu home y las que
-    agregues, guardadas en ~/.config/conversaciones/carpetas.json.
+    agregues, guardadas en ~/.config/conversaciones/carpetas.json. El chat
+    aparece en el panel cuando le escribis; si lo cerras antes, no queda nada.
   - Al llegar al 95% del punto en que Claude Code compacta, Claude corre /save
     solo, una vez por llenado. Si compacta antes, la charla se guarda igual.
   - Se abre con la sesion del escritorio, y nunca hay dos paneles a la vez.
@@ -32,8 +40,8 @@ QUE ANDA HOY
 
 LO QUE FALTA
 ------------
-  - Del panel de Windows no estan: arrastrar para reordenar, archivar, el chip
-    de cuota, el selector de cuentas y la ventana de ayuda.
+  - Del panel de Windows no estan: arrastrar para reordenar, editar etiquetas,
+    archivar, borrar, Remote Control, el historial, las cuentas y la ayuda.
   - El comando no tiene tags ni borrado todavia.
 
 COMO SE INSTALA
@@ -52,8 +60,8 @@ Si en ~/.claude/skills/save ya hay una carpeta REAL, no se toca: es un skill del
 usuario y pisarselo seria borrarle algo suyo. Lo mismo al desinstalar, que saca
 el symlink solo si apunta aca.
 
-DE DONDE SALE EL PORCENTAJE DE CONTEXTO
----------------------------------------
+DE DONDE SALEN EL PORCENTAJE DE CONTEXTO Y LA CUOTA
+---------------------------------------------------
 De Claude Code, no de una cuenta del panel. Lo unico que lo publica en vivo es el
 statusLine, asi que el instalador registra `conversaciones estado` ahi: recibe el
 dato despues de cada respuesta y lo deja en estado/<sesion>.json, al lado de la

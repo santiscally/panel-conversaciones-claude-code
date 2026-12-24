@@ -6,8 +6,10 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
 using Conversaciones.Nucleo;
 using Xunit;
 
@@ -19,85 +21,270 @@ public static class AppDePrueba
         AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
 }
 
-public class PanelTests : Entorno
+public abstract class EntornoGrafico : Entorno
 {
     private static readonly HeadlessUnitTestSession Escritorio = HeadlessUnitTestSession.StartNew(typeof(AppDePrueba));
 
-    private static Task EnPanel(Action<VentanaPanel, Func<Button[]>> prueba) => Escritorio.Dispatch(() =>
+    protected static Task EnPanel(Action<VentanaPanel> prueba) => Escritorio.Dispatch(() =>
     {
         var v = new VentanaPanel();
         v.Show();
-        var mas = v.FindControl<Button>("btnNuevo")!;
-        mas.Flyout!.ShowAt(mas);
-        prueba(v, () => ((Flyout)mas.Flyout).Content is Control c ? c.GetLogicalDescendants().OfType<Button>().ToArray() : []);
+        Dispatcher.UIThread.RunJobs();
+        prueba(v);
         v.Close();
     }, CancellationToken.None);
 
-    private static string Rotulo(Button b) => ((TextBlock)b.Content!).Text!;
-    private static void Tocar(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-
-    [Fact]
-    public Task El_menu_lista_la_home_primero_y_agregar_al_final()
+    protected static void Tocar(Button b)
     {
-        var a = Carpeta("a");
-        Carpetas.Agregar(a);
-
-        return EnPanel((_, botones) => Assert.Equal(
-            new[] { Casa, a, "✕", "Agregar carpeta…" }, botones().Select(Rotulo)));
+        b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
     }
 
-    [Fact]
-    public Task Quitar_saca_la_carpeta_de_la_lista()
-    {
-        Carpetas.Agregar(Carpeta("a"));
+    protected static void Tocar(VentanaPanel v, string boton) => Tocar(v.FindControl<Button>(boton)!);
 
-        return EnPanel((_, botones) =>
+    internal static Tarjeta[] Tarjetas(VentanaPanel v) => v.GetLogicalDescendants().OfType<Tarjeta>().ToArray();
+
+    internal static void Tocar(VentanaPanel v, Tarjeta t)
+    {
+        var punto = t.TranslatePoint(new Point(20, 14), v)!.Value;
+        v.MouseDown(punto, MouseButton.Left);
+        v.MouseUp(punto, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    protected static string[] Textos(ILogical desde) =>
+        desde.GetLogicalDescendants().OfType<TextBlock>()
+            .Select(t => t.Inlines is { Count: > 0 } i ? i.Text! : t.Text ?? "").ToArray();
+
+    protected static void Latir(VentanaPanel v)
+    {
+        var latido = v.Latir();
+        while (!latido.IsCompleted)
         {
-            Tocar(botones().Single(b => Rotulo(b) == "✕"));
-            Assert.Equal(new[] { Casa, "Agregar carpeta…" }, botones().Select(Rotulo));
-        });
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(2);
+        }
+        latido.GetAwaiter().GetResult();
     }
 
-    [Fact]
-    public Task Elegir_una_carpeta_borrada_avisa_en_el_pie()
+    protected static void Hasta(Func<bool> condicion)
     {
-        var a = Carpeta("a");
-        Carpetas.Agregar(a);
-        Directory.Delete(a);
-
-        return EnPanel((v, botones) =>
+        var reloj = System.Diagnostics.Stopwatch.StartNew();
+        while (!condicion() && reloj.Elapsed < TimeSpan.FromSeconds(5))
         {
-            Tocar(botones().Single(b => Rotulo(b) == a));
-            Assert.Contains("ya no existe", v.FindControl<TextBlock>("pie")!.Text);
-        });
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(5);
+        }
+        Assert.True(condicion());
     }
 
-    [Fact]
-    public Task Una_lista_rota_avisa_y_deja_usar_la_home()
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(Carpetas.Ruta)!);
-        File.WriteAllText(Carpetas.Ruta, "[roto");
+    protected static string Pie(VentanaPanel v) => v.FindControl<TextBlock>("pie")!.Text!;
 
-        return EnPanel((v, botones) =>
-        {
-            Assert.Equal(Casa, Rotulo(botones()[0]));
-            Assert.Contains("carpetas.json", v.FindControl<TextBlock>("pie")!.Text);
-        });
-    }
-
-    [Fact]
-    public Task La_tarjeta_muestra_el_porcentaje_de_Claude()
+    protected string Guardar(string titulo, string sesion = Sesion, string? recap = "recap")
     {
         var cwd = Carpeta("p");
-        Transcript(cwd, Sesion);
-        Datos.Guardar("Charla", cwd, Sesion, "p", null, "recap", 0);
-        Estados.Registrar(Barra(Sesion, "35", 140200));
+        Transcript(cwd, sesion);
+        Datos.Guardar(titulo, cwd, sesion, "p", null, recap, 0);
+        return cwd;
+    }
+}
 
-        return EnPanel((v, _) => Assert.Contains(
-            v.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == "p  ·  35%  ·  140.2k tokens"));
+public class PanelTests : EntornoGrafico
+{
+    private const string Otra = "99999999-2222-3333-4444-555555555555";
+
+    private string EscritorioFalso(int codigo)
+    {
+        var salida = Path.Combine(Raiz, "gdbus.txt");
+        Ejecutable("gdbus", $"echo activada > '{salida}'; exit {codigo}");
+        Fijar("PATH", Raiz + ":/usr/bin:/bin");
+        return salida;
     }
 
     [Fact]
-    public Task El_panel_usa_el_tema_oscuro() => EnPanel((v, _) =>
-        Assert.Equal(Avalonia.Styling.ThemeVariant.Dark, v.ActualThemeVariant));
+    public Task Vacio_explica_como_empezar() => EnPanel(v =>
+        Assert.Contains(Textos(v), t => t.StartsWith("Todavía no hay conversaciones")));
+
+    [Fact]
+    public Task La_tarjeta_muestra_lo_que_informa_Claude()
+    {
+        Guardar("Charla", recap: "Estamos con esto.");
+        Estados.Registrar(Barra(Sesion, "35", 140200));
+
+        return EnPanel(v =>
+        {
+            var textos = Textos(Tarjetas(v).Single());
+            Assert.Contains("Charla", textos);
+            Assert.Contains("recap: Estamos con esto.", textos);
+            Assert.Contains("35%  ·  140.2k tokens", textos);
+            Assert.StartsWith("1 conversación  ·  ", Pie(v));
+        });
+    }
+
+    [Fact]
+    public Task La_cuota_se_ve_arriba()
+    {
+        var luego = DateTimeOffset.Now.AddHours(1).ToUnixTimeSeconds();
+        Estados.Registrar(Barra(Sesion, "35", 1000, extra: Limites(12.5, luego, 64, DateTimeOffset.Now.ToUnixTimeSeconds() - 5)));
+
+        return EnPanel(v =>
+        {
+            var textos = Textos(v.FindControl<PanelCuota>("cuota")!);
+            Assert.Contains("diario 12.5%", textos);
+            Assert.Contains($"↻ {DateTimeOffset.FromUnixTimeSeconds(luego).ToLocalTime():HH:mm}", textos);
+            Assert.Contains("semanal –", textos);
+        });
+    }
+
+    [Fact]
+    public Task El_borde_se_enciende_mientras_Claude_trabaja_sin_rehacer_la_tarjeta()
+    {
+        Guardar("Charla");
+        SesionAbierta(Sesion, "idle");
+
+        return EnPanel(v =>
+        {
+            var tarjeta = Tarjetas(v).Single();
+            Assert.False(tarjeta.Trabajando);
+
+            SesionAbierta(Sesion, "busy");
+            Latir(v);
+
+            Assert.Same(tarjeta, Tarjetas(v).Single());
+            Assert.True(tarjeta.Trabajando);
+        });
+    }
+
+    [Fact]
+    public Task Un_dato_nuevo_se_ve_sin_rehacer_las_tarjetas()
+    {
+        Guardar("Una");
+        Guardar("Otra", Otra);
+
+        return EnPanel(v =>
+        {
+            var antes = Tarjetas(v);
+            Estados.Registrar(Barra(Otra, "61", 244000));
+            Latir(v);
+
+            Assert.Equal(antes, Tarjetas(v));
+            Assert.Contains("61%  ·  244k tokens", Textos(antes[1]));
+        });
+    }
+
+    [Fact]
+    public Task Al_borrarse_una_conversacion_se_va_su_tarjeta()
+    {
+        Guardar("Una");
+
+        return EnPanel(v =>
+        {
+            File.Delete(Datos.Ruta);
+            File.Delete(Datos.Ruta + "-wal");
+            File.Delete(Datos.Ruta + "-shm");
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Latir(v);
+
+            Assert.Empty(Tarjetas(v));
+        });
+    }
+
+    [Fact]
+    public Task Tocar_una_charla_cerrada_la_abre_una_sola_vez()
+    {
+        Guardar("Charla");
+        var salida = TerminalFalsa();
+
+        return EnPanel(v =>
+        {
+            Tocar(v, Tarjetas(v).Single());
+            Assert.Contains("claude --resume " + Sesion, Esperar(salida));
+            File.Delete(salida);
+
+            Tocar(v, Tarjetas(v).Single());
+            Thread.Sleep(200);
+            Assert.False(File.Exists(salida));
+        });
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Tocar_una_charla_abierta_trae_su_terminal_o_avisa(int codigo)
+    {
+        Guardar("Charla");
+        var terminal = TerminalFalsa();
+        var frente = EscritorioFalso(codigo);
+        using var claude = EnGnomeTerminal("/org/gnome/Terminal/screen/10ab43f0_6672_4898_b20f_46a946f56069");
+        SesionAbierta(Sesion, pid: claude.Id);
+
+        await EnPanel(v =>
+        {
+            Tocar(v, Tarjetas(v).Single());
+
+            Hasta(() => File.Exists(frente) && codigo != 0 == Pie(v).StartsWith("Ya está abierta"));
+            Assert.False(File.Exists(terminal));
+        });
+        claude.Kill();
+    }
+
+    [Fact]
+    public Task Sin_terminales_avisa_en_el_pie()
+    {
+        Guardar("Charla");
+        Fijar("PATH", Raiz);
+
+        return EnPanel(v =>
+        {
+            Tocar(v, Tarjetas(v).Single());
+            Assert.StartsWith("No pude abrir una terminal", Pie(v));
+        });
+    }
+
+    [Fact]
+    public Task Un_chat_del_mas_aparece_al_escribirle()
+    {
+        var cwd = Carpeta("nuevo");
+        Nuevas.Anotar(Sesion, cwd);
+
+        return EnPanel(v =>
+        {
+            Assert.Empty(Tarjetas(v));
+            Transcript(cwd, Sesion);
+            Latir(v);
+            Assert.Single(Tarjetas(v));
+        });
+    }
+
+    [Fact]
+    public Task Un_error_pasajero_no_borra_las_tarjetas()
+    {
+        Guardar("Charla");
+
+        return EnPanel(v =>
+        {
+            Directory.CreateDirectory(Path.Combine(Raiz, "aparte"));
+            File.Move(Datos.Ruta, Path.Combine(Raiz, "aparte", "base"));
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Directory.CreateDirectory(Datos.Ruta);
+            Latir(v);
+
+            Assert.Single(Tarjetas(v));
+            Assert.StartsWith("No pude leer las conversaciones", Pie(v));
+
+            Directory.Delete(Datos.Ruta);
+            File.Move(Path.Combine(Raiz, "aparte", "base"), Datos.Ruta);
+            Latir(v);
+            Assert.Single(Tarjetas(v));
+        });
+    }
+
+    [Fact]
+    public Task Una_base_ilegible_lo_dice_en_la_lista()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Datos.Ruta)!);
+        File.WriteAllText(Datos.Ruta, new string('x', 4096));
+
+        return EnPanel(v => Assert.Contains(Textos(v), t => t.StartsWith("No pude leer las conversaciones")));
+    }
 }

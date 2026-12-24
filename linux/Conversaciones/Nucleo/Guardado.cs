@@ -54,12 +54,10 @@ public static class Guardado
         // se busca desde el principio y no desde la cola.
         try
         {
-            foreach (var linea in File.ReadLines(transcript).Take(400))
-            {
-                if (!linea.Contains("\"type\":\"ai-title\"")) continue;
-                var j = JsonDocument.Parse(linea).RootElement;
-                if (j.TryGetProperty("aiTitle", out var t) && t.GetString() is { Length: > 0 } s) return s;
-            }
+            var linea = File.ReadLines(transcript).Take(400).LastOrDefault(l => l.Contains("\"type\":\"ai-title\""));
+            if (linea is null) return null;
+            using var j = JsonDocument.Parse(linea);
+            return Estados.Texto(j.RootElement, "aiTitle") is { Length: > 0 } s ? s : null;
         }
         catch { }
         return null;
@@ -78,8 +76,12 @@ public static class Guardado
             };
             using var p = Process.Start(psi);
             if (p is null) return null;
+            if (!p.WaitForExit(4000))
+            {
+                p.Kill();
+                return null;
+            }
             var salida = p.StandardOutput.ReadToEnd().Trim();
-            p.WaitForExit(4000);
             return p.ExitCode == 0 && salida.Length > 0 ? salida : null;
         }
         catch { return null; }

@@ -39,7 +39,7 @@ public static class Terminal
     public static string Comando(string sesion, bool remoto = false) =>
         $"claude --resume {sesion}{(remoto ? " --remote-control" : "")}; exec bash";
 
-    private const string ComandoNueva = "claude; exec bash";
+    private static string ComandoNueva(string sesion) => $"claude --session-id {sesion}; exec bash";
 
     /// <summary>La primera terminal instalada, o null si no hay ninguna.</summary>
     public static string? Cual()
@@ -83,7 +83,65 @@ public static class Terminal
     public static string? AbrirNueva(string carpeta)
     {
         if (!Existe(carpeta)) return $"La carpeta ya no existe: {carpeta}";
-        return Lanzar(carpeta, PrepararComando(carpeta, ComandoNueva)) ? null : "No pude abrir una terminal.";
+        var sesion = Guid.NewGuid().ToString("D");
+        Nuevas.Anotar(sesion, carpeta);
+        if (Lanzar(carpeta, PrepararComando(carpeta, ComandoNueva(sesion)))) return null;
+        Nuevas.Olvidar(sesion);
+        return "No pude abrir una terminal.";
+    }
+
+    /// <summary>Trae al frente la pestaña donde corre esa charla. Solo GNOME Terminal lo permite.</summary>
+    public static bool TraerAlFrente(int pid)
+    {
+        if (Pantalla(pid) is not { } pantalla || EnPath("gdbus") is not { } gdbus) return false;
+        // Sin la hora del reloj monotonico, GNOME avisa que la ventana esta lista en vez de enfocarla.
+        var ahora = (uint)(Stopwatch.GetTimestamp() / (Stopwatch.Frequency / 1000));
+        var psi = new ProcessStartInfo(gdbus) { RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var a in new[]
+                 {
+                     "call", "--session", "--timeout", "2", "--dest", "org.gnome.Terminal",
+                     "--object-path", "/org/gnome/Terminal/SearchProvider",
+                     "--method", "org.gnome.Shell.SearchProvider2.ActivateResult", pantalla, "[]", $"uint32 {ahora}"
+                 }) psi.ArgumentList.Add(a);
+        try
+        {
+            using var p = Process.Start(psi)!;
+            return p.WaitForExit(3000) && p.ExitCode == 0;
+        }
+        catch (System.ComponentModel.Win32Exception) { return false; }
+    }
+
+    // La variable se hereda: solo vale si la charla corre directo en esa terminal, sin otra (tmux, kitty) en el medio.
+    private static string? Pantalla(int pid)
+    {
+        const string variable = "GNOME_TERMINAL_SCREEN=/org/gnome/Terminal/screen/";
+        try
+        {
+            if (!CorreEnGnomeTerminal(pid)) return null;
+            var valor = File.ReadAllText($"/proc/{pid}/environ").Split('\0').FirstOrDefault(v => v.StartsWith(variable));
+            return Guid.TryParseExact(valor?[variable.Length..].Replace('_', '-'), "D", out var g) ? g.ToString("D") : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private static bool CorreEnGnomeTerminal(int pid)
+    {
+        var (_, padre, tty) = Proceso(pid);
+        for (var ttyHijo = tty; padre > 1;)
+        {
+            var arriba = Proceso(padre);
+            if (arriba.Nombre.StartsWith("gnome-terminal-")) return ttyHijo == tty;
+            (padre, ttyHijo) = (arriba.Padre, arriba.Tty);
+        }
+        return false;
+    }
+
+    private static (string Nombre, int Padre, string Tty) Proceso(int pid)
+    {
+        var stat = File.ReadAllText($"/proc/{pid}/stat");
+        var fin = stat.LastIndexOf(')');
+        var campos = stat[(fin + 2)..].Split(' ');
+        return (stat[(stat.IndexOf('(') + 1)..fin], int.Parse(campos[1]), campos[4]);
     }
 
     private static bool Lanzar(string cwd, (string Exe, string[] Args)? plan)

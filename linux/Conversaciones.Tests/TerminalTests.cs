@@ -9,23 +9,6 @@ namespace Conversaciones.Tests;
 
 public class TerminalTests : Entorno
 {
-    private string TerminalFalsa()
-    {
-        var salida = Path.Combine(Raiz, "args.txt");
-        var exe = Path.Combine(Raiz, "terminal-falsa");
-        File.WriteAllText(exe, $"#!/bin/bash\nprintf '%s\\n' \"$PWD\" \"$@\" > '{salida}.tmp'; mv '{salida}.tmp' '{salida}'\n");
-        File.SetUnixFileMode(exe, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        Fijar("TERMINAL", exe);
-        return salida;
-    }
-
-    private static string Esperar(string archivo)
-    {
-        var reloj = Stopwatch.StartNew();
-        while (!File.Exists(archivo) && reloj.Elapsed < TimeSpan.FromSeconds(5)) Thread.Sleep(20);
-        return File.ReadAllText(archivo);
-    }
-
     [Fact]
     public void Chat_nuevo_abre_claude_en_esa_carpeta_sin_reanudar()
     {
@@ -36,7 +19,7 @@ public class TerminalTests : Entorno
 
         var texto = Esperar(salida);
         Assert.StartsWith(carpeta + "\n", texto);
-        Assert.Contains("claude; exec bash", texto);
+        Assert.Matches("claude --session-id [0-9a-f-]{36}; exec bash", texto);
         Assert.DoesNotContain("--resume", texto);
     }
 
@@ -60,4 +43,40 @@ public class TerminalTests : Entorno
         Thread.Sleep(200);
         Assert.False(File.Exists(salida));
     }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void Traer_al_frente_activa_la_pestana_de_esa_charla(int codigo, bool esperado)
+    {
+        var salida = Path.Combine(Raiz, "gdbus.txt");
+        Ejecutable("gdbus", $"printf '%s\\n' \"$@\" > '{salida}'; exit {codigo}");
+        Fijar("PATH", Raiz + ":/usr/bin:/bin");
+        using var p = EnGnomeTerminal("/org/gnome/Terminal/screen/10ab43f0_6672_4898_b20f_46a946f56069");
+
+        var pudo = Terminal.TraerAlFrente(p.Id);
+        p.Kill();
+
+        Assert.Equal(esperado, pudo);
+        Assert.Contains("10ab43f0-6672-4898-b20f-46a946f56069\n[]\nuint32 ", File.ReadAllText(salida));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("--address=unix:path=/tmp/x")]
+    [InlineData("/org/gnome/Terminal/screen/10ab43f0_6672_4898_b20f_46a946f56069")]
+    public void Fuera_de_GNOME_Terminal_no_intenta_nada(string? pantalla)
+    {
+        Ejecutable("gdbus", "exit 0");
+        Fijar("PATH", Raiz + ":/usr/bin:/bin");
+        using var p = Dormido(pantalla);
+
+        var pudo = Terminal.TraerAlFrente(p.Id);
+        p.Kill();
+
+        Assert.False(pudo);
+    }
+
+    [Fact]
+    public void Un_proceso_que_ya_no_existe_no_rompe() => Assert.False(Terminal.TraerAlFrente(int.MaxValue));
 }

@@ -203,6 +203,16 @@ public static class Datos
         return cmd.ExecuteScalar() is not null;
     }
 
+    public static void Renombrar(string id, string titulo)
+    {
+        using var db = Abrir();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "UPDATE conversacion SET titulo = $t WHERE id = $id";
+        cmd.Parameters.AddWithValue("$t", titulo);
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
     private static Dictionary<string, List<Etiqueta>> EtiquetasPorConversacion(SqliteConnection db)
     {
         var mapa = new Dictionary<string, List<Etiqueta>>();
