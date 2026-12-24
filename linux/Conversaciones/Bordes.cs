@@ -9,17 +9,21 @@ namespace Conversaciones;
 /// <summary>Estirar el panel: los costados cambian el ancho y el borde de abajo, cuanta lista se ve.</summary>
 internal sealed class Bordes
 {
-    private sealed record Arrastre(PixelPoint Desde, double Ancho, double Alto, PixelPoint Posicion);
+    private sealed record Arrastre(PixelPoint Desde, double Ancho, double Alto, PixelPoint Posicion, int Corrido);
 
     private readonly Window _ventana;
     private readonly ScrollViewer _lista;
-    private readonly Action _alSoltar;
+    private readonly Cajon _cajon;
+    private readonly Func<int> _corrido;
+    private readonly Action<int> _alSoltar;
     private Arrastre? _arrastre;
 
-    public Bordes(Window ventana, ScrollViewer lista, Action alSoltar)
+    public Bordes(Window ventana, ScrollViewer lista, Cajon cajon, Func<int> corrido, Action<int> alSoltar)
     {
         _ventana = ventana;
         _lista = lista;
+        _cajon = cajon;
+        _corrido = corrido;
         _alSoltar = alSoltar;
     }
 
@@ -28,7 +32,7 @@ internal sealed class Bordes
         borde.PointerPressed += (_, e) =>
         {
             if (fijo() || !e.GetCurrentPoint(borde).Properties.IsLeftButtonPressed) return;
-            _arrastre = new Arrastre(EnPantalla(e), _ventana.Width, _lista.MaxHeight, _ventana.Position);
+            _arrastre = new Arrastre(EnPantalla(e), _ventana.Width, _lista.MaxHeight, _ventana.Position, _corrido());
             e.Pointer.Capture(borde);
         };
         borde.PointerMoved += (_, e) =>
@@ -56,21 +60,22 @@ internal sealed class Bordes
         var techo = Preferencias.AltoMaximo;
         if (_ventana.Screens.ScreenFromWindow(_ventana) is { } pantalla)
         {
-            var resto = _ventana.Bounds.Height - _lista.Bounds.Height;
+            var resto = _ventana.Bounds.Height - Math.Max(_lista.Bounds.Height, _cajon.IsVisible ? _cajon.Bounds.Height : 0);
             var debajo = pantalla.WorkingArea.Bottom - _ventana.Position.Y;
             techo = Math.Max(Preferencias.AltoMinimo, debajo / _ventana.RenderScaling - resto);
         }
         _lista.MaxHeight = Math.Clamp(_arrastre!.Alto + delta.Y, Preferencias.AltoMinimo, techo);
     }
 
-    private static double Acotar(double ancho) => Math.Clamp(ancho, Preferencias.AnchoMinimo, Preferencias.AnchoMaximo);
+    private double Acotar(double ancho) =>
+        Math.Clamp(ancho - _cajon.Ocupa, Preferencias.AnchoMinimo, Preferencias.AnchoMaximo) + _cajon.Ocupa;
 
     private PixelPoint EnPantalla(PointerEventArgs e) => _ventana.PointToScreen(e.GetPosition(_ventana));
 
     private void Soltar()
     {
-        if (_arrastre is null) return;
+        if (_arrastre is not { } a) return;
         _arrastre = null;
-        _alSoltar();
+        _alSoltar(a.Corrido);
     }
 }

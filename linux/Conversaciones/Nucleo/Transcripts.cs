@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -38,7 +39,7 @@ public static class Transcripts
     private static readonly string[] Campos =
         { "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens" };
 
-    private static readonly Dictionary<string, (string Sello, Contexto Valor)> Cache = new();
+    private static readonly ConcurrentDictionary<string, (string Sello, Contexto Valor)> Cache = new();
 
     /// <summary>"/home/ana/mi proyecto" a "-home-ana-mi-proyecto". Todo lo que no
     /// es alfanumerico pasa a guion: es la regla de Claude Code.</summary>
@@ -63,10 +64,10 @@ public static class Transcripts
         return null;
     }
 
-    private static string? CwdDe(string transcript, string carpeta)
+    internal static string? CwdDe(string transcript, string carpeta, int lineas = int.MaxValue)
     {
         string? primera = null;
-        foreach (var linea in File.ReadLines(transcript).Where(l => l.Contains("\"cwd\"")))
+        foreach (var linea in File.ReadLines(transcript).Take(lineas).Where(l => l.Contains("\"cwd\"")))
         {
             try
             {

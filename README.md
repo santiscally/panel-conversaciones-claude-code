@@ -64,8 +64,8 @@ abiertas y las que están trabajando, las reabre o trae su terminal al frente, y
 atiende los enlaces `claudeconv://`. El skill `/save` funciona igual que en
 Windows. El "+" empieza un chat nuevo en la carpeta que elijas, el panel se abre
 con la sesión, y una conversación que está por compactarse se guarda sola.
-Desde la tarjeta se ordena, etiqueta, archiva, quita y borra. Pendientes el
-archivo, el historial, las cuentas y la ayuda.
+Desde la tarjeta se ordena, etiqueta, archiva, quita y borra; al costado se
+abren el archivo y el historial. Pendientes las cuentas y la ayuda.
 
 ```bash
 # el SDK de .NET 10, en el usuario y sin privilegios

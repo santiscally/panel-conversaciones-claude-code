@@ -13,6 +13,8 @@ public sealed record Ficha(Conversacion Conv, string Titulo, Contexto Contexto, 
 
     public string? UltimoPedido => Recap is null ? Contexto.Recap : null;
 
+    public Charla Charla => new(Conv.Sesion, Conv.Cwd, Titulo, 0, default, Conv);
+
     public string Subtitulo
     {
         get

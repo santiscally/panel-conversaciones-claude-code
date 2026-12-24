@@ -12,43 +12,65 @@ public sealed record Rastro(string Ruta, string Nombre, long Bytes);
 /// <summary>Borrar una charla del disco. No hay papelera: despues no se puede retomar.</summary>
 public static class Borrado
 {
-    /// <summary>Lo que hay en disco de esa sesion: el transcript y la carpeta con sus adjuntos.</summary>
-    public static IReadOnlyList<Rastro> Rastros(string sesion)
+    /// <summary>Lo que hay en disco de esa charla: el transcript y la carpeta con sus adjuntos.</summary>
+    public static IReadOnlyList<Rastro> Rastros(Charla c)
     {
-        if (!Guid.TryParseExact(sesion, "D", out _))
-            throw new DatoInvalido($"El id de la sesión no tiene forma de uuid, no borro nada: \"{sesion}\".");
-        if (!Directory.Exists(Transcripts.RaizProyectos)) return [];
-        return Directory.EnumerateDirectories(Transcripts.RaizProyectos)
-            .SelectMany(d => new[] { Path.Combine(d, sesion + ".jsonl"), Path.Combine(d, sesion) })
-            .Where(Path.Exists)
-            .Select(r => new Rastro(r, Path.GetFileName(r), Pesar(r)))
-            .ToList();
+        if (!Guid.TryParseExact(c.Sesion, "D", out _))
+            throw new DatoInvalido($"El id de la sesión no tiene forma de uuid, no borro nada: \"{c.Sesion}\".");
+        if (c.Ruta is not null) return En(Path.GetDirectoryName(c.Ruta)!, c.Sesion).ToList();
+        return Directory.Exists(Transcripts.RaizProyectos)
+            ? Directory.EnumerateDirectories(Transcripts.RaizProyectos).SelectMany(d => En(d, c.Sesion)).ToList()
+            : [];
     }
 
-    /// <summary>Borra la charla y su entrada en el panel.</summary>
-    public static void Borrar(Conversacion c)
+    private static IEnumerable<Rastro> En(string carpeta, string sesion) =>
+        new[] { Path.Combine(carpeta, sesion + ".jsonl"), Path.Combine(carpeta, sesion) }
+            .Where(Path.Exists).Select(r => new Rastro(r, Path.GetFileName(r), Pesar(r)));
+
+    /// <summary>Borra las charlas y sus entradas en el panel. Devuelve por que quedaron las que quedaron.</summary>
+    public static IReadOnlyList<(Charla Charla, string Motivo)> Borrar(IReadOnlyList<Charla> charlas)
     {
-        try { Datos.Respaldar(); }
-        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+        if (charlas.Any(c => c.Conv is not null)) Respaldar();
+        var quedaron = new List<(Charla, string)>();
+        foreach (var c in charlas)
         {
-            throw new DatoInvalido("No borré nada, porque no pude hacer el respaldo del panel: " + ex.Message, ex);
+            try { BorrarUna(c); }
+            catch (Exception ex) when (ex is DatoInvalido or IOException or UnauthorizedAccessException)
+            {
+                quedaron.Add((c, ex.Message));
+            }
         }
-        BorrarSesion(c.Sesion);
-        try { Datos.QuitarSinRespaldo(c.Id); }
+        return quedaron;
+    }
+
+    private static void BorrarUna(Charla c)
+    {
+        BorrarDelDisco(c);
+        try { if (c.Conv is not null) Datos.QuitarSinRespaldo(c.Conv.Id); }
         catch (SqliteException ex)
         {
             throw new DatoInvalido("La charla se borró, pero su tarjeta no salió. Quitala con la ✕. " + ex.Message, ex);
         }
     }
 
-    /// <summary>El transcript se borra ultimo: mientras exista, la charla se puede retomar.</summary>
-    public static void BorrarSesion(string sesion)
+    // El transcript va ultimo: mientras exista, la charla se puede retomar.
+    private static void BorrarDelDisco(Charla c)
     {
-        if (Sesiones.PuedeEstarAbierta(sesion))
+        if (Sesiones.PuedeEstarAbierta(c.Sesion))
             throw new DatoInvalido("La charla está abierta en una terminal. Cerrala y probá de nuevo.");
-        foreach (var r in Rastros(sesion).OrderBy(r => r.Nombre.EndsWith(".jsonl"))) Eliminar(r);
+        foreach (var r in Rastros(c).OrderBy(r => r.Nombre.EndsWith(".jsonl"))) Eliminar(r);
+        if (Rastros(c with { Ruta = null }).Count > 0) return;
         foreach (var extension in new[] { ".json", ".avisada", ".nueva" })
-            if (Directory.Exists(Estados.Dir)) File.Delete(Estados.Archivo(sesion, extension));
+            if (Directory.Exists(Estados.Dir)) File.Delete(Estados.Archivo(c.Sesion, extension));
+    }
+
+    private static void Respaldar()
+    {
+        try { Datos.Respaldar(); }
+        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            throw new DatoInvalido("No borré nada, porque no pude hacer el respaldo del panel: " + ex.Message, ex);
+        }
     }
 
     public static string Tamano(long bytes) => bytes switch

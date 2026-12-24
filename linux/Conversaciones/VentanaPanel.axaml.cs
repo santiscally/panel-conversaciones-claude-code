@@ -54,8 +54,12 @@ public partial class VentanaPanel : Window
             var (antes, forzar, cambios) = (_novedad, DateTime.Now - _leido > EntreRelecturas, _cambios);
             var lectura = await Task.Run(() => Lectura.Hacer(antes, forzar));
             // Si mientras leia se toco algo en el panel, lo leido ya es viejo.
-            if (cambios == _cambios && !_arrastre.Activo) Mostrar(lectura);
-            else _novedad = "";
+            if (cambios != _cambios || _arrastre.Activo) _novedad = "";
+            else
+            {
+                Mostrar(lectura);
+                if (lectura.Fichas is not null && _cajon.Vencido) await ReleerCajon();
+            }
         }
         catch (Exception ex) { MostrarError(ex); }
         finally { _latiendo = false; }
@@ -67,6 +71,7 @@ public partial class VentanaPanel : Window
         {
             Pintar(l.Fichas);
             _cuota.Mostrar(l.Cuota, l.CuotaDe, DateTimeOffset.Now);
+            _cajon.Archivadas(l.Archivadas);
             _leido = DateTime.Now;
         }
         foreach (var t in _lista.Children.OfType<Tarjeta>()) t.Estado(l.Vivas.GetValueOrDefault(t.Ficha.Conv.Sesion), l.RemotoPermitido);
