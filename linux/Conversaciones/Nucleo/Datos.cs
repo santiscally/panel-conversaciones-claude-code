@@ -193,6 +193,16 @@ public static class Datos
             Array.Empty<Etiqueta>());
     }
 
+    public static bool TieneSesion(string sesion)
+    {
+        if (!File.Exists(Ruta)) return false;
+        using var db = Abrir();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT 1 FROM conversacion WHERE sesion = $s LIMIT 1";
+        cmd.Parameters.AddWithValue("$s", sesion);
+        return cmd.ExecuteScalar() is not null;
+    }
+
     private static Dictionary<string, List<Etiqueta>> EtiquetasPorConversacion(SqliteConnection db)
     {
         var mapa = new Dictionary<string, List<Etiqueta>>();

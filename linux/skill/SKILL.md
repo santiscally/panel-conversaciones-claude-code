@@ -1,6 +1,7 @@
 ---
 name: save
 description: Guarda la conversación actual en Hilos de Claudio, el panel de conversaciones, o la actualiza. Usar cuando el usuario diga "guardá esta conversación", "agregala al panel", "anotá esta charla", o invoque /save.
+allowed-tools: Bash(conversaciones guardar:*)
 ---
 
 # Guardar la conversación en el panel (Linux)
@@ -13,8 +14,8 @@ título**.
 conversaciones guardar -- --recap "Estamos con X. Falta Y." --notas "Qué se decidió y qué quedó pendiente"
 ```
 
-Se ejecuta **desde la carpeta del proyecto**, que es donde Claude Code tiene su
-sesión: de ahí sale a qué conversación corresponde.
+Se puede ejecutar desde cualquier carpeta: la conversación sale del id de la
+sesión en curso.
 
 Con un título explícito, va primero:
 

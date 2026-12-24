@@ -19,6 +19,7 @@ BIN_DIR="${XDG_BIN_HOME:-$HOME/.local/bin}"
 BIN="$BIN_DIR/conversaciones"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 DESKTOP="$APPS/conversaciones.desktop"
+AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/conversaciones.desktop"
 DATOS="${XDG_DATA_HOME:-$HOME/.local/share}/conversaciones"
 DOTNET_DIR="$HOME/.dotnet"
 
@@ -86,6 +87,13 @@ publicar() {
         -v q --nologo -o "$aqui/publicado" >/dev/null
 }
 
+# Sin esto, instalar despues de un git pull volvia a copiar el binario viejo.
+falta_publicar() {
+    local publicado="$aqui/publicado/Conversaciones"
+    [ -x "$publicado" ] || return 0
+    [ -n "$(find "$proyecto" \( -name bin -o -name obj \) -prune -o -type f -newer "$publicado" -print -quit)" ]
+}
+
 # --- 4. el lanzador del escritorio y el protocolo claudeconv:// --------------
 #  El mismo .desktop hace las dos cosas: aparece en el menu y se declara handler
 #  del esquema. En Windows esto eran dos piezas (un .lnk y una clave del
@@ -108,6 +116,29 @@ FIN
 
 estado_desktop() {
     [ -f "$DESKTOP" ] && grep -q "^Exec=$BIN %u$" "$DESKTOP" && echo ok || echo falta
+}
+
+escribir_autostart() {
+    mkdir -p "$(dirname "$AUTOSTART")"
+    cat > "$AUTOSTART" <<FIN
+[Desktop Entry]
+Type=Application
+Name=Hilos de Claudio
+Comment=Abre el panel al entrar a la sesion
+Exec=$BIN
+Terminal=false
+X-GNOME-Autostart-enabled=true
+FIN
+}
+
+estado_autostart() {
+    [ -f "$AUTOSTART" ] && grep -q "^Exec=$BIN$" "$AUTOSTART" && echo ok || echo falta
+}
+
+# Se lee el archivo y no se le pregunta al binario: uno viejo abriria su ventana y esto quedaria colgado.
+estado_integracion() {
+    local s="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
+    grep -qsF "'$BIN' estado" "$s" && grep -qsF "'$BIN' vigilar" "$s" && echo ok || echo falta
 }
 
 estado_protocolo() {
@@ -156,6 +187,8 @@ mostrar_estado() {
         sin-xdg) falta "protocolo claudeconv://" "no encuentro xdg-mime: asocialo a mano" ;;
         *)       falta "protocolo claudeconv://" "sin registrar" ;;
     esac
+    [ "$(estado_autostart)" = ok ] && verde "arranque con la sesion" "$AUTOSTART" || falta "arranque con la sesion" "sin crear"
+    [ "$(estado_integracion)" = ok ] && verde "guardado al 95%" "hooks y statusLine en settings.json" || falta "guardado al 95%" "sin registrar en Claude Code"
     case "$(estado_skill)" in
         ok)    verde "skill /save" "apuntando aca" ;;
         ajeno) falta "skill /save" "el symlink lo tiene otra carpeta: $(readlink -f "$SKILL_DESTINO")" ;;
@@ -167,13 +200,19 @@ mostrar_estado() {
 }
 
 instalar() {
-    [ -x "$aqui/publicado/Conversaciones" ] || publicar
+    if falta_publicar; then publicar; fi
     mkdir -p "$BIN_DIR"
     install -m 755 "$aqui/publicado/Conversaciones" "$BIN"
     paso "binario en $BIN"
 
     escribir_desktop
     paso "lanzador $DESKTOP"
+
+    escribir_autostart
+    paso "arranque con la sesion"
+
+    if "$BIN" --integrar "$BIN"; then paso "guardado al 95% (hooks y statusLine de Claude Code)"
+    else aviso "no pude registrar el guardado al 95%: tu settings.json quedo como estaba"; fi
 
     if command -v xdg-mime >/dev/null 2>&1; then
         xdg-mime default conversaciones.desktop x-scheme-handler/claudeconv
@@ -212,6 +251,11 @@ desinstalar() {
     # El symlink se saca SOLO si apunta aca: si lo reclamo otra copia, o si el
     # usuario puso su propio skill, no es nuestro para borrar.
     if [ "$(estado_skill)" = ok ]; then rm -f "$SKILL_DESTINO"; quitado "skill /save"; fi
+    if [ "$(estado_integracion)" = ok ] && [ -x "$BIN" ]; then
+        if "$BIN" --desintegrar; then quitado "hooks y statusLine de Claude Code"
+        else aviso "no pude sacar los hooks: revisa tu settings.json a mano"; fi
+    fi
+    rm -f "$AUTOSTART" && quitado "arranque con la sesion"
     rm -f "$BIN" && quitado "binario"
     rm -f "$DESKTOP" && quitado "lanzador del escritorio"
     command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" 2>/dev/null || true

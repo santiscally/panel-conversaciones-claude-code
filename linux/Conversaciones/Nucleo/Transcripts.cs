@@ -3,23 +3,26 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Conversaciones.Nucleo;
 
-/// <summary>Lo que se sabe del uso de contexto de una sesion.</summary>
-public sealed record Contexto(int Tokens, int Limite, double Porcentaje, bool Hay,
-                              string Fuente, DateTime? Fecha, string? Recap)
+/// <summary>El contexto de una sesion. El porcentaje es el que informa Claude Code; si no lo informo, no hay.</summary>
+public sealed record Contexto(int Tokens, double? Porcentaje, string? Recap)
 {
-    public static readonly Contexto Vacio = new(0, 0, 0, false, "ninguna", null, null);
+    public static readonly Contexto Vacio = new(0, null, null);
+
+    public bool Hay => Tokens > 0;
+
+    public string Texto =>
+        (Porcentaje is { } p ? p.ToString("0.#", CultureInfo.InvariantCulture) + "%  ·  " : "") +
+        Transcripts.FormatoTokens(Tokens) + " tokens";
 }
 
 /// <summary>
-/// Lee los transcripts de Claude Code. Es el puerto del mismo algoritmo que usa
-/// la version de Windows: si los dos paneles no dan el mismo numero, uno miente.
+/// Lee los transcripts de Claude Code: el recap y los tokens del ultimo turno.
 /// </summary>
 public static class Transcripts
 {
@@ -32,13 +35,10 @@ public static class Transcripts
 
     public static string RaizProyectos => Path.Combine(DirClaude, "projects");
 
-    private static string CacheHud => Path.Combine(DirClaude, "plugins", "claude-hud", "context-cache");
-
     private static readonly string[] Campos =
         { "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens" };
 
     private static readonly Dictionary<string, (string Sello, Contexto Valor)> Cache = new();
-    private static int _ventanaHabitual = -1;
 
     /// <summary>"/home/ana/mi proyecto" a "-home-ana-mi-proyecto". Todo lo que no
     /// es alfanumerico pasa a guion: es la regla de Claude Code.</summary>
@@ -49,6 +49,35 @@ public static class Transcripts
     {
         var f = Path.Combine(RaizProyectos, CarpetaProyecto(cwd), sesion + ".jsonl");
         return File.Exists(f) ? f : null;
+    }
+
+    /// <summary>Donde vive una sesion, sin importar desde que carpeta se pregunte.</summary>
+    public static (string Cwd, string Archivo)? Ubicar(string sesion)
+    {
+        if (!Guid.TryParseExact(sesion, "D", out _) || !Directory.Exists(RaizProyectos)) return null;
+        foreach (var dir in Directory.EnumerateDirectories(RaizProyectos))
+        {
+            var f = Path.Combine(dir, sesion + ".jsonl");
+            if (File.Exists(f) && CwdDe(f, Path.GetFileName(dir)) is { } cwd) return (cwd, f);
+        }
+        return null;
+    }
+
+    private static string? CwdDe(string transcript, string carpeta)
+    {
+        string? primera = null;
+        foreach (var linea in File.ReadLines(transcript).Where(l => l.Contains("\"cwd\"")))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(linea);
+                if (Estados.Texto(doc.RootElement, "cwd") is not { } cwd) continue;
+                if (CarpetaProyecto(cwd) == carpeta) return cwd;
+                primera ??= cwd;
+            }
+            catch (JsonException) { }
+        }
+        return primera;
     }
 
     /// <summary>La cola del archivo, por seek. Leer entero un .jsonl de megas en
@@ -70,54 +99,20 @@ public static class Transcripts
         catch { return new List<string>(); }
     }
 
-    /// <summary>El cache de claude-hud, indexado por el sha256 de la ruta del
-    /// transcript. Es la unica fuente que sabe el tamaño REAL de la ventana.</summary>
-    private static JsonElement? CacheContexto(string rutaTranscript)
-    {
-        try
-        {
-            if (!Directory.Exists(CacheHud)) return null;
-            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rutaTranscript))).ToLowerInvariant();
-            var f = Path.Combine(CacheHud, hash + ".json");
-            if (!File.Exists(f)) return null;
-            return JsonDocument.Parse(File.ReadAllText(f)).RootElement.Clone();
-        }
-        catch { return null; }
-    }
-
-    /// <summary>La ventana mas frecuente entre las sesiones conocidas, para las
-    /// que no tienen cache propio.</summary>
-    private static int VentanaHabitual()
-    {
-        if (_ventanaHabitual >= 0) return _ventanaHabitual;
-        _ventanaHabitual = 0;
-        try
-        {
-            var tam = new List<int>();
-            foreach (var f in Directory.EnumerateFiles(CacheHud, "*.json"))
-            {
-                try
-                {
-                    var r = JsonDocument.Parse(File.ReadAllText(f)).RootElement;
-                    if (r.TryGetProperty("context_window_size", out var v) && v.TryGetInt32(out var n) && n > 0)
-                        tam.Add(n);
-                }
-                catch { }
-            }
-            if (tam.Count > 0)
-                _ventanaHabitual = tam.GroupBy(x => x).OrderByDescending(g => g.Count()).First().Key;
-        }
-        catch { }
-        return _ventanaHabitual;
-    }
-
-    public static Contexto DeSesion(string cwd, string sesion, int limite = 0)
+    public static Contexto DeSesion(string cwd, string sesion)
     {
         var f = RutaTranscript(cwd, sesion);
-        return f is null ? Contexto.Vacio : DeTranscript(f, limite);
+        return f is null ? Contexto.Vacio : DeTranscript(f);
     }
 
-    public static Contexto DeTranscript(string f, int limite = 0)
+    public static Contexto DeTranscript(string f)
+    {
+        var leido = LeerTranscript(f);
+        if (Estados.Leer(Path.GetFileNameWithoutExtension(f)) is not { } e) return leido;
+        return leido with { Tokens = e.Tokens, Porcentaje = e.Porcentaje > 0 ? e.Porcentaje : null };
+    }
+
+    private static Contexto LeerTranscript(string f)
     {
         var fi = new FileInfo(f);
         // Mientras el archivo no cambie, el contexto tampoco: de N conversaciones
@@ -169,42 +164,7 @@ public static class Transcripts
             catch { }
         }
 
-        var fuenteUso = "transcript";
-        if (usage is null)
-        {
-            var c = CacheContexto(f);
-            if (c is { } cc && cc.TryGetProperty("current_usage", out var cu))
-            {
-                usage = cu.Clone();
-                fuenteUso = "claude-hud";
-            }
-        }
-
-        if (usage is null)
-        {
-            // Sin usage no hay barra, pero el recap igual sirve para la tarjeta.
-            var sinUso = Contexto.Vacio with { Recap = recap };
-            Cache[f] = (sello, sinUso);
-            return sinUso;
-        }
-
-        var tokens = Sumar(usage.Value);
-
-        // El limite, por orden de confianza: lo fijado, el real que cachea
-        // claude-hud, la ventana mas habitual, y recien ahi una estimacion.
-        var fuente = "fijado";
-        if (limite <= 0 && CacheContexto(f) is { } cache2 &&
-            cache2.TryGetProperty("context_window_size", out var cw) && cw.TryGetInt32(out var n) && n > 0)
-        {
-            limite = n;
-            fuente = "claude-hud";
-        }
-        if (limite <= 0 && VentanaHabitual() > 0) { limite = VentanaHabitual(); fuente = "habitual"; }
-        if (limite <= 0) { limite = tokens > 200000 ? 1000000 : 200000; fuente = "estimado"; }
-
-        var resultado = new Contexto(tokens, limite, Math.Round(100.0 * tokens / limite, 1), true,
-                                     fuente + (fuenteUso == "claude-hud" ? " (uso del hud)" : ""),
-                                     fi.LastWriteTime, recap);
+        var resultado = new Contexto(usage is { } uso ? Sumar(uso) : 0, null, recap);
         Cache[f] = (sello, resultado);
         return resultado;
 

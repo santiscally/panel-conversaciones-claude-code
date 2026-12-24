@@ -29,6 +29,8 @@ public partial class VentanaPanel : Window
         this.FindControl<Grid>("barraTitulo")!.PointerPressed += (_, e) => BeginMoveDrag(e);
         this.FindControl<Button>("btnCerrar")!.Click += (_, _) => Close();
         this.FindControl<Button>("btnRefrescar")!.Click += (_, _) => Cargar();
+        var btnNuevo = this.FindControl<Button>("btnNuevo")!;
+        btnNuevo.Flyout = new MenuNuevo(this, aviso => _pie.Text = aviso);
 
         _reloj.Tick += (_, _) => Cargar();
         _reloj.Start();
@@ -69,17 +71,16 @@ public partial class VentanaPanel : Window
 
     private Control Tarjeta(Conversacion c)
     {
-        var ctx = Transcripts.DeSesion(c.Cwd, c.Sesion, c.ContextoMax);
+        var ctx = Transcripts.DeSesion(c.Cwd, c.Sesion);
 
         var cuerpo = new StackPanel { Spacing = 5 };
         cuerpo.Children.Add(Texto(c.Titulo, 12.5, "#F2F5F9", true, FontWeight.SemiBold));
 
         var meta = string.IsNullOrWhiteSpace(c.Proyecto) ? "" : c.Proyecto!;
-        if (ctx.Hay) meta += (meta.Length > 0 ? "  ·  " : "") +
-                             $"{ctx.Porcentaje:0.#}%  ({Transcripts.FormatoTokens(ctx.Tokens)} de {Transcripts.FormatoTokens(ctx.Limite)})";
+        if (ctx.Hay) meta += (meta.Length > 0 ? "  ·  " : "") + ctx.Texto;
         if (meta.Length > 0) cuerpo.Children.Add(Texto(meta, 10.5, "#6B7385", false));
 
-        if (ctx.Hay) cuerpo.Children.Add(Barra(ctx.Porcentaje));
+        if (ctx.Porcentaje is { } porcentaje) cuerpo.Children.Add(Barra(porcentaje));
 
         // El recap guardado manda sobre el del transcript: lo escribio una
         // persona (o el /save) pensando en que se lea en la tarjeta.
@@ -162,7 +163,7 @@ public partial class VentanaPanel : Window
         _ => clave.StartsWith('#') ? clave : "#8A93A5"
     };
 
-    private static TextBlock Texto(string t, double tam, string color, bool envolver,
+    internal static TextBlock Texto(string t, double tam, string color, bool envolver,
                                    FontWeight peso = FontWeight.Normal) => new()
     {
         Text = t,
