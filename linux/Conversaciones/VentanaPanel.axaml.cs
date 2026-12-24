@@ -1,12 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
-using Avalonia;
+using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Controls.Shapes;
-using Avalonia.Input;
-using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
-using Avalonia.Media;
 using Avalonia.Threading;
 using Conversaciones.Nucleo;
 
@@ -14,165 +11,129 @@ namespace Conversaciones;
 
 public partial class VentanaPanel : Window
 {
+    private static readonly TimeSpan EntreRelecturas = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan DuraUnAviso = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan EntreAperturas = TimeSpan.FromSeconds(5);
+
     private readonly StackPanel _lista;
     private readonly TextBlock _pie;
-    private readonly DispatcherTimer _reloj = new() { Interval = TimeSpan.FromSeconds(30) };
+    private readonly PanelCuota _cuota;
+    private readonly DispatcherTimer _latido = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly Dictionary<string, DateTime> _abiertasRecien = new();
+
+    private IReadOnlyList<Ficha> _fichas = [];
+    private string _novedad = "";
+    private bool _latiendo;
+    private DateTime _leido = DateTime.MinValue;
+    private DateTime _avisoHasta = DateTime.MinValue;
 
     public VentanaPanel()
     {
         AvaloniaXamlLoader.Load(this);
         _lista = this.FindControl<StackPanel>("lista")!;
         _pie = this.FindControl<TextBlock>("pie")!;
+        _cuota = this.FindControl<PanelCuota>("cuota")!;
+        ConectarVentana();
 
-        // Sin barra de titulo del sistema, el asa para mover la ventana es
-        // nuestra: BeginMoveDrag se la pide al gestor de ventanas.
-        this.FindControl<Grid>("barraTitulo")!.PointerPressed += (_, e) => BeginMoveDrag(e);
-        this.FindControl<Button>("btnCerrar")!.Click += (_, _) => Close();
-        this.FindControl<Button>("btnRefrescar")!.Click += (_, _) => Cargar();
-        var btnNuevo = this.FindControl<Button>("btnNuevo")!;
-        btnNuevo.Flyout = new MenuNuevo(this, aviso => _pie.Text = aviso);
+        // La primera lectura es directa para que la ventana nazca con su alto definitivo.
+        try { Mostrar(Lectura.Hacer("", true)); }
+        catch (Exception ex) { MostrarError(ex); }
 
-        _reloj.Tick += (_, _) => Cargar();
-        _reloj.Start();
-        Cargar();
+        _latido.Tick += async (_, _) => await Latir();
+        _latido.Start();
+        Closed += (_, _) => _latido.Stop();
     }
 
-    private void Cargar()
+    internal async Task Latir()
     {
-        _lista.Children.Clear();
+        if (_latiendo) return;
+        _latiendo = true;
         try
         {
-            Datos.Inicializar();
-            var todas = Datos.Conversaciones();
-            if (todas.Count == 0)
-            {
-                _lista.Children.Add(Texto(
-                    "Todavia no hay conversaciones guardadas.\n\n" +
-                    "Desde la carpeta de un proyecto, con Claude Code abierto ahi:\n\n" +
-                    "    conversaciones guardar\n\n" +
-                    "y la charla en curso aparece en esta lista.",
-                    11.5, "#6B7385", true));
-                _pie.Text = Datos.Ruta;
-                return;
-            }
-
-            foreach (var c in todas) _lista.Children.Add(Tarjeta(c));
-
-            var term = Terminal.Cual();
-            _pie.Text = term is null
-                ? "No encuentro ninguna terminal instalada: el click no va a poder abrir nada."
-                : $"{todas.Count} conversaciones · se actualiza solo cada 30 s";
+            var (antes, forzar) = (_novedad, DateTime.Now - _leido > EntreRelecturas);
+            Mostrar(await Task.Run(() => Lectura.Hacer(antes, forzar)));
         }
-        catch (Exception ex)
-        {
-            _lista.Children.Add(Texto("No pude leer las conversaciones:\n" + ex.Message, 11.5, "#F85149", true));
-        }
+        catch (Exception ex) { MostrarError(ex); }
+        finally { _latiendo = false; }
     }
 
-    private Control Tarjeta(Conversacion c)
+    private void Mostrar(Lectura l)
     {
-        var ctx = Transcripts.DeSesion(c.Cwd, c.Sesion);
-
-        var cuerpo = new StackPanel { Spacing = 5 };
-        cuerpo.Children.Add(Texto(c.Titulo, 12.5, "#F2F5F9", true, FontWeight.SemiBold));
-
-        var meta = string.IsNullOrWhiteSpace(c.Proyecto) ? "" : c.Proyecto!;
-        if (ctx.Hay) meta += (meta.Length > 0 ? "  ·  " : "") + ctx.Texto;
-        if (meta.Length > 0) cuerpo.Children.Add(Texto(meta, 10.5, "#6B7385", false));
-
-        if (ctx.Porcentaje is { } porcentaje) cuerpo.Children.Add(Barra(porcentaje));
-
-        // El recap guardado manda sobre el del transcript: lo escribio una
-        // persona (o el /save) pensando en que se lea en la tarjeta.
-        if ((c.Recap ?? ctx.Recap) is { Length: > 0 } recap)
-            cuerpo.Children.Add(Texto(recap, 10.5, "#8A93A5", true));
-
-        if (c.Etiquetas.Count > 0)
+        if (l.Fichas is not null)
         {
-            var chips = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
-            foreach (var e in c.Etiquetas) chips.Children.Add(Chip(e));
-            cuerpo.Children.Add(chips);
+            Pintar(l.Fichas);
+            _cuota.Mostrar(l.Cuota, l.CuotaDe, DateTimeOffset.Now);
+            _leido = DateTime.Now;
         }
-
-        var tarjeta = new Border
-        {
-            Background = Pincel("#1C222B"),
-            BorderBrush = Pincel("#232A34"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(11, 9),
-            Cursor = new Cursor(StandardCursorType.Hand),
-            Child = cuerpo
-        };
-        ToolTip.SetTip(tarjeta, $"Abrir en una terminal:\nclaude --resume {c.Sesion}\nen {c.Cwd}");
-        tarjeta.PointerPressed += (_, e) =>
-        {
-            if (!e.GetCurrentPoint(tarjeta).Properties.IsLeftButtonPressed) return;
-            if (!Terminal.Abrir(c.Cwd, c.Sesion))
-                _pie.Text = "No pude abrir una terminal. Instalada tiene que haber alguna de: " +
-                            string.Join(", ", Terminal.Soportadas().Take(4)) + "...";
-        };
-        return tarjeta;
+        foreach (var t in _lista.Children.OfType<Tarjeta>()) t.Estado(l.Vivas.GetValueOrDefault(t.Ficha.Conv.Sesion));
+        _novedad = l.Sello;
+        if (l.Problema is not null) Avisar(l.Problema);
+        else Resumir();
     }
 
-    // La barra de contexto: verde mientras sobra, amarilla cuando aprieta y roja
-    // cuando esta por quedarse sin lugar.
-    private static Control Barra(double porcentaje)
+    private void MostrarError(Exception ex)
     {
-        var color = porcentaje < 60 ? "#3FB950" : porcentaje < 85 ? "#D29922" : "#F85149";
-        var relleno = new Rectangle
+        _novedad = "";
+        var texto = "No pude leer las conversaciones: " + ex.Message;
+        if (_fichas.Count > 0)
         {
-            Fill = Pincel(color),
-            RadiusX = 2, RadiusY = 2,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Height = 4
-        };
-        var canal = new Border
-        {
-            Background = Pincel("#2A313C"),
-            CornerRadius = new CornerRadius(2),
-            Height = 4,
-            Child = relleno
-        };
-        // El ancho se sabe recien cuando el layout midio la fila.
-        canal.SizeChanged += (_, e) => relleno.Width = Math.Max(2, e.NewSize.Width * Math.Min(porcentaje, 100) / 100.0);
-        return canal;
+            Avisar(texto);
+            return;
+        }
+        _lista.Children.Clear();
+        _lista.Children.Add(Estilo.Texto(texto, 11, Estilo.Rojo, true));
     }
 
-    private static Control Chip(Etiqueta e) => new Border
+    private void Pintar(IReadOnlyList<Ficha> fichas)
     {
-        Background = Pincel(ColorEtiqueta(e.Color)),
-        CornerRadius = new CornerRadius(4),
-        Padding = new Thickness(5, 1),
-        Margin = new Thickness(0, 0, 4, 0),
-        Child = new TextBlock { Text = e.Nombre, FontSize = 8.5, Foreground = Pincel("#0D1117") }
-    };
+        var tarjetas = _lista.Children.OfType<Tarjeta>().ToDictionary(t => t.Ficha.Conv.Id);
+        _fichas = fichas;
+        var nuevas = fichas.Select(f =>
+        {
+            if (!tarjetas.TryGetValue(f.Conv.Id, out var t)) return new Tarjeta(f, Bloqueado, Abrir);
+            t.Mostrar(f);
+            return t;
+        }).ToList<Control>();
+        if (nuevas.Count == 0)
+            nuevas.Add(Estilo.Texto(
+                "Todavía no hay conversaciones guardadas. Escribí /save en Claude Code o empezá una con el +.",
+                11, Estilo.Tenue, true));
+        if (nuevas.SequenceEqual(_lista.Children)) return;
+        _lista.Children.Clear();
+        _lista.Children.AddRange(nuevas);
+    }
 
-    // Los colores son claves ("verde", "azul"...), no hex: la paleta vive en el
-    // panel, no en la base. Si aparece una clave desconocida, gris y seguimos.
-    private static string ColorEtiqueta(string clave) => clave.ToLowerInvariant() switch
+    private void Resumir()
     {
-        "verde" => "#3FB950",
-        "azul" => "#58A6FF",
-        "violeta" => "#BC8CFF",
-        "rosa" => "#F778BA",
-        "rojo" => "#F85149",
-        "naranja" => "#DB8E3C",
-        "amarillo" => "#D29922",
-        "gris" => "#8A93A5",
-        _ => clave.StartsWith('#') ? clave : "#8A93A5"
-    };
+        if (DateTime.Now < _avisoHasta) return;
+        var n = _lista.Children.OfType<Tarjeta>().Count();
+        _pie.Foreground = Estilo.Pincel(Estilo.Tenue);
+        _pie.Text = $"{n} {(n == 1 ? "conversación" : "conversaciones")}  ·  {_leido:HH:mm}";
+        _pie.IsVisible = !Bloqueado && !Colapsado;
+    }
 
-    internal static TextBlock Texto(string t, double tam, string color, bool envolver,
-                                   FontWeight peso = FontWeight.Normal) => new()
+    private void Avisar(string texto)
     {
-        Text = t,
-        FontSize = tam,
-        FontWeight = peso,
-        Foreground = Pincel(color),
-        TextWrapping = envolver ? TextWrapping.Wrap : TextWrapping.NoWrap,
-        TextTrimming = envolver ? TextTrimming.None : TextTrimming.CharacterEllipsis
-    };
+        _avisoHasta = DateTime.Now + DuraUnAviso;
+        _pie.Foreground = Estilo.Pincel(Estilo.Ambar);
+        _pie.Text = texto;
+        _pie.IsVisible = true;
+    }
 
-    private static IBrush Pincel(string hex) => new SolidColorBrush(Color.Parse(hex));
+    private async void Abrir(Ficha ficha)
+    {
+        var c = ficha.Conv;
+        if (Sesiones.Vivas().GetValueOrDefault(c.Sesion) is { } viva)
+        {
+            if (!await Task.Run(() => Terminal.TraerAlFrente(viva.Pid)))
+                Avisar("Ya está abierta, pero no pude traer su terminal al frente.");
+            return;
+        }
+        // Claude tarda en anunciarse: sin esto, un doble click abre la charla dos veces.
+        if (DateTime.Now - _abiertasRecien.GetValueOrDefault(c.Sesion) < EntreAperturas) return;
+        _abiertasRecien[c.Sesion] = DateTime.Now;
+        if (!Terminal.Abrir(c.Cwd, c.Sesion))
+            Avisar("No pude abrir una terminal. Tiene que haber instalada alguna de: " +
+                   string.Join(", ", Terminal.Soportadas().Take(4)) + "…");
+    }
 }

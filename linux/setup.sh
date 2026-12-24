@@ -19,6 +19,7 @@ BIN_DIR="${XDG_BIN_HOME:-$HOME/.local/bin}"
 BIN="$BIN_DIR/conversaciones"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 DESKTOP="$APPS/conversaciones.desktop"
+ICONO="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/256x256/apps/hilos-de-claudio.png"
 AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/conversaciones.desktop"
 DATOS="${XDG_DATA_HOME:-$HOME/.local/share}/conversaciones"
 DOTNET_DIR="$HOME/.dotnet"
@@ -99,6 +100,7 @@ falta_publicar() {
 #  del esquema. En Windows esto eran dos piezas (un .lnk y una clave del
 #  registro); aca es un archivo de texto.
 escribir_desktop() {
+    install -D -m 644 "$proyecto/icono.png" "$ICONO"
     mkdir -p "$APPS"
     cat > "$DESKTOP" <<FIN
 [Desktop Entry]
@@ -106,6 +108,7 @@ Type=Application
 Name=Hilos de Claudio
 Comment=Retoma tus conversaciones de Claude Code donde las dejaste
 Exec=$BIN %u
+Icon=hilos-de-claudio
 Terminal=false
 Categories=Development;Utility;
 MimeType=x-scheme-handler/claudeconv;
@@ -115,7 +118,7 @@ FIN
 }
 
 estado_desktop() {
-    [ -f "$DESKTOP" ] && grep -q "^Exec=$BIN %u$" "$DESKTOP" && echo ok || echo falta
+    [ -f "$DESKTOP" ] && grep -q "^Exec=$BIN %u$" "$DESKTOP" && [ -f "$ICONO" ] && echo ok || echo falta
 }
 
 escribir_autostart() {
@@ -257,7 +260,7 @@ desinstalar() {
     fi
     rm -f "$AUTOSTART" && quitado "arranque con la sesion"
     rm -f "$BIN" && quitado "binario"
-    rm -f "$DESKTOP" && quitado "lanzador del escritorio"
+    rm -f "$DESKTOP" "$ICONO" && quitado "lanzador del escritorio"
     command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" 2>/dev/null || true
     aviso "la asociacion de claudeconv:// queda sin handler; tu escritorio la olvida sola"
     [ -d "$DOTNET_DIR" ] && aviso "el SDK de .NET queda en $DOTNET_DIR; si no lo usas para nada mas, borra esa carpeta"

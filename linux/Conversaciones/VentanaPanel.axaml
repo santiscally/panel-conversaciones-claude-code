@@ -1,41 +1,49 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:p="using:Conversaciones"
         x:Class="Conversaciones.VentanaPanel"
         Title="Hilos de Claudio"
-        Width="380" MinHeight="180" Height="520"
+        Icon="/icono.png"
+        Width="372" SizeToContent="Height"
         WindowDecorations="None"
-        Topmost="True"
-        ShowInTaskbar="False"
+        WindowStartupLocation="Manual"
+        ShowInTaskbar="True"
         Background="Transparent"
         TransparencyLevelHint="Transparent">
-
-  <!-- Mismo truco que en Windows: la ventana transparente y el fondo OPACO en un
-       Border de adentro, con el margen que necesita la sombra para no recortarse. -->
-  <Border Background="#161A20" CornerRadius="14" Margin="12" Padding="14,12"
-          BoxShadow="0 6 18 0 #66000000">
-    <DockPanel>
-
-      <Grid DockPanel.Dock="Top" Name="barraTitulo" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,10">
-        <TextBlock Text="Conversaciones" Foreground="#F2F5F9" FontSize="13.5"
-                   FontWeight="SemiBold" VerticalAlignment="Center" />
-        <Button Grid.Column="1" Name="btnNuevo" Content="+" Padding="7,1" FontSize="16"
-                Background="Transparent" Foreground="#6B7385" BorderThickness="0"
-                ToolTip.Tip="Empezar un chat nuevo" />
-        <Button Grid.Column="2" Name="btnRefrescar" Content="&#x21BB;" Padding="7,1"
-                Background="Transparent" Foreground="#6B7385" BorderThickness="0"
-                ToolTip.Tip="Actualizar ahora" />
-        <Button Grid.Column="3" Name="btnCerrar" Content="&#x2715;" Padding="7,1"
-                Background="Transparent" Foreground="#6B7385" BorderThickness="0"
-                ToolTip.Tip="Cerrar el panel" />
-      </Grid>
-
-      <TextBlock DockPanel.Dock="Bottom" Name="pie" Foreground="#4D5462" FontSize="10.5"
-                 Margin="2,8,2,0" TextWrapping="Wrap" />
-
-      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Name="lista" Spacing="8" />
-      </ScrollViewer>
-
-    </DockPanel>
-  </Border>
+  <Panel>
+    <Border Name="fondo" CornerRadius="10" Margin="12">
+      <StackPanel>
+        <StackPanel Name="cabecera">
+          <Grid Name="barraTitulo" Background="Transparent" ColumnDefinitions="*,Auto">
+            <Grid Name="chipTitulo" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+              <Image Source="/icono.png" Width="14" Height="14" Margin="1,0,7,0"
+                     RenderOptions.BitmapInterpolationMode="HighQuality" />
+              <TextBlock Grid.Column="1" Text="Hilos de Claudio" FontSize="11.5" FontWeight="SemiBold"
+                         TextTrimming="CharacterEllipsis" Foreground="#C6CEDA" VerticalAlignment="Center" />
+            </Grid>
+            <Border Name="chipBotones" Grid.Column="1" CornerRadius="9">
+              <StackPanel Orientation="Horizontal">
+                <p:BotonIcono x:Name="btnNuevo" Icono="mas" ToolTip.Tip="Empezar un chat nuevo" />
+                <p:BotonIcono x:Name="btnCandado" Icono="candado-abierto" />
+                <p:BotonIcono x:Name="btnArriba" Icono="pin" />
+                <p:BotonIcono x:Name="btnColapsar" Icono="arriba" />
+                <p:BotonIcono x:Name="btnMinimizar" Icono="minimizar" ToolTip.Tip="Minimizar" />
+                <p:BotonIcono x:Name="btnCerrar" Icono="cerrar" ToolTip.Tip="Cerrar el panel" />
+              </StackPanel>
+            </Border>
+          </Grid>
+          <Border Name="chipCuota" CornerRadius="9" Margin="0,8,0,0">
+            <p:PanelCuota x:Name="cuota" />
+          </Border>
+        </StackPanel>
+        <ScrollViewer Name="deslizador" Classes="fino" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Name="lista" />
+        </ScrollViewer>
+        <TextBlock Name="pie" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+    <Border Name="bordeIzquierdo" Width="12" HorizontalAlignment="Left" Background="Transparent" />
+    <Border Name="bordeDerecho" Width="12" HorizontalAlignment="Right" Background="Transparent" />
+    <Border Name="bordeInferior" Height="12" VerticalAlignment="Bottom" Margin="12,0" Background="Transparent" />
+  </Panel>
 </Window>

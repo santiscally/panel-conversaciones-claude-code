@@ -59,11 +59,12 @@ La versión de Linux es una aplicación separada, en [`linux/`](linux), que
 comparte el formato de datos con la de Windows pero no el código.
 
 Estado actual: guarda la conversación en curso con `conversaciones guardar`,
-lista lo guardado con su contexto, lo reabre en la terminal del escritorio y
+lista lo guardado con su contexto y la cuota de la cuenta, marca las charlas
+abiertas y las que están trabajando, las reabre o trae su terminal al frente, y
 atiende los enlaces `claudeconv://`. El skill `/save` funciona igual que en
 Windows. El "+" empieza un chat nuevo en la carpeta que elijas, el panel se abre
 con la sesión, y una conversación que está por compactarse se guarda sola.
-Pendientes las funciones de organización del panel (reordenar, archivar, cuota).
+Pendientes las funciones de organización del panel (reordenar, archivar, historial).
 
 ```bash
 # el SDK de .NET 10, en el usuario y sin privilegios

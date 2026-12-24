@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Conversaciones.Nucleo;
 
-public sealed record EstadoClaude(double? Porcentaje, int Tokens, int Ventana);
+public sealed record EstadoClaude(double? Porcentaje, int Tokens, int Ventana, string? Nombre = null, Cuota? Cuota = null);
 
 public static class Estados
 {
@@ -21,14 +21,24 @@ public static class Estados
         var raiz = doc.RootElement;
         var destino = Archivo(Texto(raiz, "session_id") ?? "", ".json");
         var ventana = raiz.TryGetProperty("context_window", out var v) ? v : default;
-        var estado = new EstadoClaude(
+        var antes = Leer(Path.GetFileNameWithoutExtension(destino));
+        var cuota = Cuota.De(raiz)?.Completar(antes?.Cuota);
+        Escribir(destino, new EstadoClaude(
             Numero(ventana, "used_percentage"),
             (int)(Numero(ventana, "total_input_tokens") ?? 0),
-            (int)(Numero(ventana, "context_window_size") ?? 0));
+            (int)(Numero(ventana, "context_window_size") ?? 0),
+            Texto(raiz, "session_name") ?? antes?.Nombre,
+            cuota ?? antes?.Cuota));
 
-        Directory.CreateDirectory(Dir);
-        var temporal = destino + ".tmp";
-        File.WriteAllText(temporal, JsonSerializer.Serialize(estado));
+        // Una charla quieta repite su ultimo dato: solo lo que cambio es noticia.
+        if (cuota is not null && cuota != antes?.Cuota) cuota.Publicar();
+    }
+
+    internal static void Escribir<T>(string destino, T valor)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
+        var temporal = $"{destino}.{Environment.ProcessId}.tmp";
+        File.WriteAllText(temporal, JsonSerializer.Serialize(valor));
         File.Move(temporal, destino, true);
     }
 
@@ -47,7 +57,7 @@ public static class Estados
             ? v.GetString()
             : null;
 
-    private static double? Numero(JsonElement e, string campo) =>
+    internal static double? Numero(JsonElement e, string campo) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.Number
             ? v.GetDouble()
             : null;
