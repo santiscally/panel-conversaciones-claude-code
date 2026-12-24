@@ -21,18 +21,19 @@ public static class Novedades
 /// <summary>Una pasada de lectura del panel. Sin novedades, Fichas queda en null.</summary>
 public sealed record Lectura(
     IReadOnlyDictionary<string, SesionViva> Vivas, string Sello, IReadOnlyList<Ficha>? Fichas,
-    Cuota? Cuota, DateTime CuotaDe, string? Problema)
+    Cuota? Cuota, DateTime CuotaDe, bool RemotoPermitido, string? Problema)
 {
     public static Lectura Hacer(string selloAnterior, bool forzar)
     {
         var vivas = Sesiones.Vivas();
+        var remoto = Terminal.RemotoPermitido();
         var problema = Nuevas.Recoger(vivas);
         // El sello va antes de leer: lo que llegue en el medio se ve en la pasada siguiente.
         var sello = Novedades.Sello(vivas);
-        if (sello == selloAnterior && !forzar) return new Lectura(vivas, sello, null, null, default, problema);
+        if (sello == selloAnterior && !forzar) return new Lectura(vivas, sello, null, null, default, remoto, problema);
         Datos.Inicializar();
         var cuota = Cuota.Leer();
         return new Lectura(vivas, sello, Conversaciones.Nucleo.Fichas.Leer(vivas), cuota,
-            cuota is null ? DateTime.Now : Cuota.Cuando(), problema);
+            cuota is null ? DateTime.Now : Cuota.Cuando(), remoto, problema);
     }
 }

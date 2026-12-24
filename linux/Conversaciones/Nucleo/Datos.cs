@@ -17,7 +17,7 @@ public sealed record Conversacion(
 /// migraciones son las mismas cinco, en el mismo orden, asi una base creada aca
 /// y una creada alla son el mismo archivo.
 /// </summary>
-public static class Datos
+public static partial class Datos
 {
     // Las migraciones NUNCA se editan una vez publicadas: se agrega otra al
     // final. Si no, la base de alguien que ya migro queda distinta de la tuya.

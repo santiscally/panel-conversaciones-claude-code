@@ -44,9 +44,8 @@ título nuevo se toma solo.
 
 ## Qué NO hace todavía
 
-Esta es la versión Linux del panel. Comparado con la de Windows, el comando aún
-no tiene tags ni borrado; para eso, por ahora, se edita desde la otra. La base es
-la misma, así que lo guardado acá se ve allá y al revés.
+Esta es la versión Linux del panel. Las etiquetas, archivar y borrar se hacen desde
+la tarjeta; el comando todavía no los tiene. La base es la misma que en Windows, así que lo guardado acá se ve allá y al revés.
 
 ## Ver lo guardado
 

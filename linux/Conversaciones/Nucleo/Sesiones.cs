@@ -25,6 +25,11 @@ public static class Sesiones
             .ToDictionary(g => g.Key, g => Resumir(g.ToList(), publicadas), StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>Antes de borrar: si un aviso de Claude no se puede leer, cuenta como abierta.</summary>
+    public static bool PuedeEstarAbierta(string sesion) => Vivas().ContainsKey(sesion) ||
+        (Directory.Exists(Dir) && Directory.EnumerateFiles(Dir, "*.json").Any(f =>
+            int.TryParse(Path.GetFileNameWithoutExtension(f), out var pid) && Vive(pid, null) && Parsear(f, _ => "") is null));
+
     private static SesionViva Resumir(IReadOnlyList<Publicada> propias, IReadOnlyList<Publicada> todas)
     {
         var p = propias.LastOrDefault(x => x.Clase != "bg") ?? propias[^1];

@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Conversaciones.Nucleo;
 
@@ -36,8 +38,36 @@ public static class Terminal
     /// <summary>Que se va a ejecutar adentro de la terminal. El `exec bash` del
     /// final deja la ventana abierta cuando Claude Code termina, igual que el
     /// `cmd /k` de la version de Windows.</summary>
-    public static string Comando(string sesion, bool remoto = false) =>
-        $"claude --resume {sesion}{(remoto ? " --remote-control" : "")}; exec bash";
+    public static string Comando(string sesion, bool remoto = false, string? nombre = null) =>
+        $"claude --resume {Uuid(sesion)}{(remoto ? " --remote-control" + NombreRemoto(nombre) : "")}; exec bash";
+
+    private static string Uuid(string sesion) => Guid.TryParseExact(sesion, "D", out var id)
+        ? id.ToString("D")
+        : throw new DatoInvalido($"El id de la sesión no tiene forma de uuid: \"{sesion}\".");
+
+    private static string NombreRemoto(string? nombre)
+    {
+        var limpio = Regex.Replace(Regex.Replace(nombre ?? "", @"[^\p{L}\p{Nd} ._-]", " "), @"\s+", " ").Trim(' ', '-');
+        return limpio.Length == 0 ? "" : " " + Comillas(limpio.Length > 40 ? limpio[..40].Trim() : limpio);
+    }
+
+    /// <summary>La organizacion puede prohibir Remote Control; Claude Code deja la politica en disco.</summary>
+    public static bool RemotoPermitido()
+    {
+        var f = Path.Combine(Transcripts.DirClaude, "policy-limits.json");
+        try
+        {
+            if (!File.Exists(f)) return true;
+            using var doc = JsonDocument.Parse(File.ReadAllText(f));
+            return !(doc.RootElement.TryGetProperty("restrictions", out var r) &&
+                     r.TryGetProperty("allow_remote_control", out var c) &&
+                     c.TryGetProperty("allowed", out var a) && a.ValueKind == JsonValueKind.False);
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return true;
+        }
+    }
 
     private static string ComandoNueva(string sesion) => $"claude --session-id {sesion}; exec bash";
 
@@ -63,8 +93,8 @@ public static class Terminal
 
     /// <summary>Arma el lanzamiento sin ejecutarlo. Separado a proposito: asi se
     /// puede ver que se iba a correr sin abrir ninguna ventana.</summary>
-    public static (string Exe, string[] Args)? Preparar(string cwd, string sesion, bool remoto = false) =>
-        PrepararComando(cwd, Comando(sesion, remoto));
+    public static (string Exe, string[] Args)? Preparar(string cwd, string sesion, bool remoto = false, string? nombre = null) =>
+        PrepararComando(cwd, Comando(sesion, remoto, nombre));
 
     private static (string Exe, string[] Args)? PrepararComando(string cwd, string comando)
     {
@@ -76,8 +106,8 @@ public static class Terminal
         return (exe, receta(cwd, comando));
     }
 
-    public static bool Abrir(string cwd, string sesion, bool remoto = false) =>
-        Lanzar(cwd, Preparar(cwd, sesion, remoto));
+    public static bool Abrir(string cwd, string sesion, bool remoto = false, string? nombre = null) =>
+        Lanzar(cwd, Preparar(cwd, sesion, remoto, nombre));
 
     /// <summary>Empieza un chat nuevo en esa carpeta. Devuelve el motivo si no pudo.</summary>
     public static string? AbrirNueva(string carpeta)

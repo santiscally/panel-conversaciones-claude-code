@@ -3,6 +3,32 @@
              x:Class="Conversaciones.App"
              RequestedThemeVariant="Dark">
   <Application.Resources>
+    <ControlTheme x:Key="Chato" TargetType="Button">
+      <Setter Property="Background" Value="#1AFFFFFF" />
+      <Setter Property="FocusAdorner" Value="{x:Null}" />
+      <Setter Property="BorderBrush" Value="#2EFFFFFF" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="#C7CEDA" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="17,7,17,8" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="marco" CornerRadius="7" Padding="{TemplateBinding Padding}"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+            <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover /template/ Border#marco">
+        <Setter Property="Opacity" Value="0.78" />
+      </Style>
+      <Style Selector="^:focus-visible /template/ Border#marco">
+        <Setter Property="BorderBrush" Value="#7A8699" />
+      </Style>
+    </ControlTheme>
     <ControlTheme x:Key="ScrollFino" TargetType="ScrollBar">
       <Setter Property="Width" Value="8" />
       <Setter Property="Margin" Value="0,2,3,2" />
@@ -47,6 +73,22 @@
   </Application.Resources>
   <Application.Styles>
     <FluentTheme />
+    <Style Selector="TextBox.caja">
+      <Style.Resources>
+        <SolidColorBrush x:Key="TextControlBackground" Color="#0FFFFFFF" />
+        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#0FFFFFFF" />
+        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#0FFFFFFF" />
+        <SolidColorBrush x:Key="TextControlBorderBrush" Color="#2EFFFFFF" />
+        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#2EFFFFFF" />
+        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#7A8699" />
+        <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+      </Style.Resources>
+      <Setter Property="Foreground" Value="#F2F5F9" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="8,6" />
+    </Style>
     <Style Selector="ScrollViewer.fino /template/ ScrollBar#PART_VerticalScrollBar">
       <Setter Property="Theme" Value="{StaticResource ScrollFino}" />
     </Style>
