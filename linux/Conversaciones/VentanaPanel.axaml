@@ -4,7 +4,7 @@
         x:Class="Conversaciones.VentanaPanel"
         Title="Hilos de Claudio"
         Icon="/icono.png"
-        Width="372" SizeToContent="Height"
+        Width="372" SizeToContent="Height" CanResize="False"
         WindowDecorations="None"
         WindowStartupLocation="Manual"
         ShowInTaskbar="True"

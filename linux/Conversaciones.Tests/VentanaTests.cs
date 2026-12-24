@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -86,6 +87,35 @@ public class VentanaTests : EntornoGrafico
             Tocar(v, "btnColapsar");
             Assert.True(v.FindControl<ScrollViewer>("deslizador")!.IsVisible);
         });
+    }
+
+    [Fact]
+    public Task Plegar_y_desplegar_siempre_ajusta_el_alto()
+    {
+        Guardar("Charla");
+        return EnPanel(v =>
+        {
+            var desplegado = v.Bounds.Height;
+            foreach (var _ in new[] { 1, 2 })
+            {
+                Tocar(v, "btnColapsar");
+                AvisoDelEscritorio(v, new Size(v.Width, v.Bounds.Height + 1));
+                Assert.True(v.Bounds.Height < desplegado - 50, $"plegado mide {v.Bounds.Height} de {desplegado}");
+
+                Tocar(v, "btnColapsar");
+                AvisoDelEscritorio(v, new Size(v.Width, v.Bounds.Height - 1));
+                Assert.Equal(desplegado, v.Bounds.Height);
+            }
+        });
+    }
+
+    // En X11 todo cambio de tamano vuelve asi, hasta los que pidio el propio panel.
+    private static void AvisoDelEscritorio(Window v, Size medida)
+    {
+        typeof(Window).GetMethod("HandleResized", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(v, [medida, WindowResizeReason.Unspecified]);
+        v.InvalidateMeasure();
+        Dispatcher.UIThread.RunJobs();
     }
 
     [Fact]
