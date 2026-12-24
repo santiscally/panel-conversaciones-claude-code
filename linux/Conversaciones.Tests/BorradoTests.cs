@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Conversaciones.Nucleo;
@@ -21,12 +22,15 @@ public class BorradoTests : Entorno
         return (Datos.Conversaciones().Single(), transcript, Path.GetDirectoryName(adjuntos)!);
     }
 
+    private static IReadOnlyList<(Charla Charla, string Motivo)> Borrar(Conversacion c) =>
+        Borrado.Borrar([new Charla(c.Sesion, c.Cwd, c.Titulo, 0, default, c)]);
+
     [Fact]
     public void Antes_de_borrar_dice_que_se_va_y_cuanto_pesa()
     {
         var (_, transcript, _) = Charla();
 
-        var rastros = Borrado.Rastros(Sesion);
+        var rastros = Borrado.Rastros(new Charla(Sesion, "", null, 0, default, null));
 
         Assert.Equal([Sesion + ".jsonl", Sesion], rastros.Select(r => r.Nombre));
         Assert.Equal([new FileInfo(transcript).Length, 2048], rastros.Select(r => r.Bytes));
@@ -39,7 +43,7 @@ public class BorradoTests : Entorno
         var vecina = Transcript(conv.Cwd, Otra);
         Datos.Guardar("Vecina", conv.Cwd, Otra, "p", null, null, 0);
 
-        Borrado.Borrar(conv);
+        Assert.Empty(Borrar(conv));
 
         Assert.False(File.Exists(transcript));
         Assert.False(Directory.Exists(adjuntos));
@@ -54,7 +58,7 @@ public class BorradoTests : Entorno
         var (conv, transcript, _) = Charla();
         SesionAbierta(Sesion);
 
-        Assert.Contains("abierta", Assert.Throws<DatoInvalido>(() => Borrado.Borrar(conv)).Message);
+        Assert.Contains("abierta", Borrar(conv).Single().Motivo);
 
         Assert.True(File.Exists(transcript));
         Assert.Single(Datos.Conversaciones());
@@ -67,7 +71,7 @@ public class BorradoTests : Entorno
         var dir = Directory.CreateDirectory(Path.Combine(DirClaude, "sessions")).FullName;
         File.WriteAllText(Path.Combine(dir, Environment.ProcessId + ".json"), "{\"pid\":");
 
-        Assert.Throws<DatoInvalido>(() => Borrado.Borrar(conv));
+        Assert.Single(Borrar(conv));
 
         Assert.True(File.Exists(transcript));
     }
@@ -78,7 +82,7 @@ public class BorradoTests : Entorno
         var (conv, transcript, adjuntos) = Charla();
         Directory.CreateDirectory(Datos.Ruta + ".bak");
 
-        Assert.Contains("respaldo", Assert.Throws<DatoInvalido>(() => Borrado.Borrar(conv)).Message);
+        Assert.Contains("respaldo", Assert.Throws<DatoInvalido>(() => Borrar(conv)).Message);
 
         Assert.True(File.Exists(transcript) && Directory.Exists(adjuntos));
         Assert.Single(Datos.Conversaciones());
@@ -92,7 +96,7 @@ public class BorradoTests : Entorno
         File.SetUnixFileMode(trabado, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         try
         {
-            Assert.Contains("adjuntos", Assert.Throws<DatoInvalido>(() => Borrado.Borrar(conv)).Message);
+            Assert.Contains("adjuntos", Borrar(conv).Single().Motivo);
             Assert.True(File.Exists(transcript));
             Assert.Single(Datos.Conversaciones());
         }
@@ -108,7 +112,7 @@ public class BorradoTests : Entorno
         File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         try
         {
-            Assert.Contains("No pude borrar", Assert.Throws<DatoInvalido>(() => Borrado.Borrar(conv)).Message);
+            Assert.Contains("No pude borrar", Borrar(conv).Single().Motivo);
             Assert.Single(Datos.Conversaciones());
         }
         finally { File.SetUnixFileMode(dir, modo); }
@@ -122,7 +126,7 @@ public class BorradoTests : Entorno
         File.WriteAllText(Path.Combine(ajena, "importante.txt"), "x");
         Directory.CreateSymbolicLink(Path.Combine(adjuntos, "enlace"), ajena);
 
-        Borrado.Borrar(conv);
+        Assert.Empty(Borrar(conv));
 
         Assert.True(File.Exists(Path.Combine(ajena, "importante.txt")));
     }
@@ -135,7 +139,7 @@ public class BorradoTests : Entorno
     {
         Charla();
 
-        Assert.Throws<DatoInvalido>(() => Borrado.Rastros(sesion));
+        Assert.Throws<DatoInvalido>(() => Borrado.Rastros(new Charla(sesion, "", null, 0, default, null)));
     }
 
     [Theory]

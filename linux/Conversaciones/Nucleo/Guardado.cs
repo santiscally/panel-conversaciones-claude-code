@@ -34,23 +34,25 @@ public static class Guardado
     /// disco, y si no el titulo automatico que Claude Code escribe en el
     /// transcript, que es el mismo que muestra la pestaña de la terminal.
     /// </summary>
-    public static string? NombreSesion(string cwd, string sesion)
+    public static string? NombreSesion(string cwd, string sesion) =>
+        Transcripts.RutaTranscript(cwd, sesion) is { } f ? NombreEn(f) : null;
+
+    public static string? NombreEn(string transcript) =>
+        Puesto(Path.Combine(transcript[..^".jsonl".Length], "custom-title.json")) ?? Automatico(transcript);
+
+    private static string? Puesto(string archivo)
     {
-        var dirUuid = Path.Combine(Transcripts.RaizProyectos, Transcripts.CarpetaProyecto(cwd), sesion);
-        var custom = Path.Combine(dirUuid, "custom-title.json");
-        if (File.Exists(custom))
+        if (!File.Exists(archivo)) return null;
+        try
         {
-            try
-            {
-                var j = JsonDocument.Parse(File.ReadAllText(custom)).RootElement;
-                if (j.TryGetProperty("customTitle", out var t) && t.GetString() is { Length: > 0 } s) return s;
-            }
-            catch { }
+            using var j = JsonDocument.Parse(File.ReadAllText(archivo));
+            return Estados.Texto(j.RootElement, "customTitle") is { Length: > 0 } s ? s : null;
         }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { return null; }
+    }
 
-        var transcript = Transcripts.RutaTranscript(cwd, sesion);
-        if (transcript is null) return null;
-
+    private static string? Automatico(string transcript)
+    {
         // El ai-title se escribe cerca del arranque de la conversacion, asi que
         // se busca desde el principio y no desde la cola.
         try

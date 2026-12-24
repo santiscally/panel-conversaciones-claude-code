@@ -31,6 +31,10 @@ public sealed class BotonIcono : Button
         ["archivar"] = "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
         ["tacho"] = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
         ["lapiz"] = "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3",
+        ["devolver"] = "M9 6L4 11l5 5M4 11h10a5.5 5.5 0 0 1 5.5 5.5V18",
+        ["historial"] = "M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 2",
+        ["calendario"] = "M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4",
+        ["tamano"] = "M5 20v-6M12 20V4M19 20V9",
         ["tilde"] = "M5 12l5 5 9-10",
         ["engranaje"] = "M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"
     };

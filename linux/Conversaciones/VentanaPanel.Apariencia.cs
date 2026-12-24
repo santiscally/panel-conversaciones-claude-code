@@ -39,7 +39,8 @@ public partial class VentanaPanel
         Boton("btnMinimizar").Click += (_, _) => WindowState = WindowState.Minimized;
         Boton("btnCandado").Click += (_, _) => Cambiar(_preferencias with { Bloqueado = !Bloqueado });
         Boton("btnArriba").Click += (_, _) => Cambiar(_preferencias with { Arriba = !_preferencias.Arriba });
-        Boton("btnColapsar").Click += (_, _) => Cambiar(_preferencias with { Colapsado = !Colapsado });
+        Boton("btnColapsar").Click += (_, _) => Colapsar();
+        ConectarCajon(deslizador);
         ConectarBordes(deslizador);
 
         _recordar.Tick += (_, _) => Recordar();
@@ -49,11 +50,17 @@ public partial class VentanaPanel
         Vestir();
     }
 
+    private void Colapsar()
+    {
+        if (_cajon.IsVisible) _ = PonerCajon(VistaCajon.Ninguna);
+        Cambiar(_preferencias with { Colapsado = !Colapsado });
+    }
+
     private BotonIcono Boton(string nombre) => this.FindControl<BotonIcono>(nombre)!;
 
     private void ConectarBordes(ScrollViewer deslizador)
     {
-        var bordes = new Bordes(this, deslizador, Recordar);
+        var bordes = new Bordes(this, deslizador, _cajon, () => Corrido, SoltarBorde);
         bordes.Conectar(this.FindControl<Border>("bordeIzquierdo")!, () => Bloqueado, (b, d) => b.Izquierdo(d));
         bordes.Conectar(this.FindControl<Border>("bordeDerecho")!, () => Bloqueado, (b, d) => b.Derecho(d));
         bordes.Conectar(this.FindControl<Border>("bordeInferior")!, () => Bloqueado || Colapsado, (b, d) => b.Inferior(d));
@@ -76,7 +83,7 @@ public partial class VentanaPanel
         if (WindowState != WindowState.Normal || !IsVisible) return;
         _preferencias = _preferencias with
         {
-            X = Position.X, Y = Position.Y, Ancho = Width,
+            X = Position.X + Corrido, Y = Position.Y, Ancho = Width - _cajon.Ocupa,
             AltoLista = this.FindControl<ScrollViewer>("deslizador")!.MaxHeight
         };
         try { _preferencias.Guardar(); }
@@ -153,6 +160,8 @@ public partial class VentanaPanel
         deslizador.Padding = new Thickness(0, 0, fondo.Padding.Right, 0);
         deslizador.IsVisible = !Colapsado;
         Topmost = _preferencias.Arriba;
+        _cajon.Vestir(Bloqueado);
+        VestirBotonesDelCajon();
         VestirBotones();
         VestirCursores();
         Resumir();

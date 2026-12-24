@@ -16,12 +16,13 @@ namespace Conversaciones;
 /// <summary>Lo que se puede hacer desde una tarjeta.</summary>
 internal interface IAcciones
 {
-    void Abrir(Ficha ficha);
+    void Abrir(Charla charla);
     void AbrirRemoto(Ficha ficha);
     void Etiquetar(Ficha ficha);
     void Archivar(Ficha ficha);
     void Quitar(Ficha ficha);
-    void Borrar(Ficha ficha);
+    void Sumar(Charla charla);
+    void Borrar(IReadOnlyList<Charla> charlas);
     void Arrastrar(Tarjeta tarjeta, PointerPressedEventArgs e);
 }
 
@@ -61,7 +62,7 @@ internal sealed class Tarjeta : Border
         Child = new Panel { Children = { Cuerpo(), _halo } };
         PointerEntered += (_, _) => Background = Estilo.Pincel(Estilo.DeTarjeta(_bloqueado, true));
         PointerExited += (_, _) => Background = Estilo.Pincel(Estilo.DeTarjeta(_bloqueado, false));
-        Tapped += (_, e) => { if (!EsBoton(e.Source, this)) acciones.Abrir(Ficha); };
+        Tapped += (_, e) => { if (!EsBoton(e.Source, this)) acciones.Abrir(Ficha.Charla); };
         Mostrar(ficha);
     }
 
@@ -134,7 +135,7 @@ internal sealed class Tarjeta : Border
             Boton("etiqueta", "#A78BFA", "Etiquetas", _acciones.Etiquetar),
             Boton("archivar", Estilo.Verde, "Archivar: la esconde del panel, sin borrar nada", _acciones.Archivar),
             Boton("cerrar", Estilo.Rojo, "Quitar del panel", _acciones.Quitar),
-            Boton("tacho", "#EF4444", "Borrar la charla para siempre", _acciones.Borrar)
+            Boton("tacho", "#EF4444", "Borrar la charla para siempre", f => _acciones.Borrar([f.Charla]))
         }
     };
 

@@ -23,6 +23,9 @@ QUE ANDA HOY
     quitar del panel, borrar la charla y abrirla con Remote Control. Borrar es
     definitivo, pregunta antes y no toca una charla que esta abierta. Saca la
     charla y sus adjuntos; el historial de prompts de Claude Code no lo toca.
+  - Al costado se abren el archivo (devolver, quitar o borrar) y el historial:
+    todas las charlas que hay en disco, esten o no en el panel. Se buscan por
+    nombre o carpeta, se ordenan por fecha o tamano y se borran varias juntas.
   - Muestra la cuota diaria y la semanal, con la hora en que se renuevan.
   - Se estira por los costados y por abajo, se colapsa, se fija con el candado y
     recuerda donde quedo, en ~/.config/conversaciones/ventana.json.
@@ -44,8 +47,7 @@ QUE ANDA HOY
 
 LO QUE FALTA
 ------------
-  - Del panel de Windows no estan: el archivo, el historial, las cuentas y la
-    ayuda.
+  - Del panel de Windows no estan: las cuentas y la ayuda.
   - El comando no tiene tags ni borrado todavia.
 
 COMO SE INSTALA

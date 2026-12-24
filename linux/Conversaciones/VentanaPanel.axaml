@@ -26,6 +26,8 @@
                 <p:BotonIcono x:Name="btnNuevo" Icono="mas" ToolTip.Tip="Empezar un chat nuevo" />
                 <p:BotonIcono x:Name="btnCandado" Icono="candado-abierto" />
                 <p:BotonIcono x:Name="btnArriba" Icono="pin" />
+                <p:BotonIcono x:Name="btnArchivo" Icono="archivar" />
+                <p:BotonIcono x:Name="btnHistorial" Icono="historial" />
                 <p:BotonIcono x:Name="btnColapsar" Icono="arriba" />
                 <p:BotonIcono x:Name="btnMinimizar" Icono="minimizar" ToolTip.Tip="Minimizar" />
                 <p:BotonIcono x:Name="btnCerrar" Icono="cerrar" ToolTip.Tip="Cerrar el panel" />
@@ -36,9 +38,13 @@
             <p:PanelCuota x:Name="cuota" />
           </Border>
         </StackPanel>
-        <ScrollViewer Name="deslizador" Classes="fino" HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Name="lista" />
-        </ScrollViewer>
+        <Grid ColumnDefinitions="*,Auto">
+          <ScrollViewer Name="deslizador" Classes="fino" HorizontalScrollBarVisibility="Disabled"
+                        VerticalAlignment="Top">
+            <StackPanel Name="lista" />
+          </ScrollViewer>
+          <p:Cajon x:Name="cajon" Grid.Column="1" VerticalAlignment="Top" />
+        </Grid>
         <TextBlock Name="pie" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap" />
       </StackPanel>
     </Border>
