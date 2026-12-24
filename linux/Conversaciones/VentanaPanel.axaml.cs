@@ -75,6 +75,7 @@ public partial class VentanaPanel : Window
             _leido = DateTime.Now;
         }
         foreach (var t in _lista.Children.OfType<Tarjeta>()) t.Estado(l.Vivas.GetValueOrDefault(t.Ficha.Conv.Sesion), l.RemotoPermitido);
+        this.FindControl<PanelCuentas>("cuentas")!.Mostrar(l.Claude, l.GitHub);
         _novedad = l.Sello;
         if (l.Problema is not null) Avisar(l.Problema);
         else Resumir();

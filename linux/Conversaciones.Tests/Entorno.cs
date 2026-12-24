@@ -16,8 +16,11 @@ public abstract class Entorno : IDisposable
     private static readonly string[] Variables =
     {
         "HOME", "CLAUDE_CONFIG_DIR", "CONVERSACIONES_DATOS", "XDG_CONFIG_HOME", "XDG_DATA_HOME",
-        "XDG_RUNTIME_DIR", "CLAUDE_CODE_SESSION_ID", "TERMINAL", "PATH"
+        "XDG_RUNTIME_DIR", "CLAUDE_CODE_SESSION_ID", "TERMINAL", "PATH", "GH_CONFIG_DIR"
     };
+
+    // Con la maquina cargada, arrancar un bash puede tardar varios segundos.
+    protected static readonly TimeSpan Paciencia = TimeSpan.FromSeconds(20);
 
     private readonly string?[] _previas;
 
@@ -39,6 +42,7 @@ public abstract class Entorno : IDisposable
         Fijar("XDG_RUNTIME_DIR", Raiz);
         Fijar("CLAUDE_CODE_SESSION_ID", null);
         Fijar("TERMINAL", null);
+        Fijar("GH_CONFIG_DIR", null);
     }
 
     protected static void Fijar(string nombre, string? valor) => Environment.SetEnvironmentVariable(nombre, valor);
@@ -106,7 +110,7 @@ public abstract class Entorno : IDisposable
     protected static string Esperar(string archivo)
     {
         var reloj = Stopwatch.StartNew();
-        while (!File.Exists(archivo) && reloj.Elapsed < TimeSpan.FromSeconds(5)) Thread.Sleep(20);
+        while (!File.Exists(archivo) && reloj.Elapsed < Paciencia) Thread.Sleep(20);
         return File.ReadAllText(archivo);
     }
 
