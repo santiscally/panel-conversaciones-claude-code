@@ -1,8 +1,12 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Avalonia;
+using Avalonia.Threading;
 using Conversaciones.Nucleo;
+
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("linux")]
 
 namespace Conversaciones;
 
@@ -27,6 +31,10 @@ internal static class Programa
                     args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null,
                     Opcion(args, "--recap"), Opcion(args, "--notas")).Replace("\n", "\n  "));
                 return;
+            case "estado": Responder(e => Estados.Registrar(e), Opcion(args, "--luego")); return;
+            case "vigilar": Responder(e => { if (Vigilante.Atender(e) is { } r) Console.Write(r); }); return;
+            case "--integrar": Integrar(Integracion.Instalar, args[1]); return;
+            case "--desintegrar": Integrar(_ => Integracion.Quitar()); return;
             case "--abrir":
                 Console.WriteLine(Terminal.Abrir(args[1], args[2]) ? "lanzado" : "no pude lanzar la terminal");
                 return;
@@ -35,7 +43,57 @@ internal static class Programa
             case var u when u.StartsWith("claudeconv://", StringComparison.OrdinalIgnoreCase):
                 Enlace(u);
                 return;
-            default: ConstruirApp().StartWithClassicDesktopLifetime(args); return;
+            case var o when o.StartsWith("--"):
+                Console.Error.WriteLine($"No conozco la opcion {o}");
+                Environment.ExitCode = 2;
+                return;
+            default: AbrirPanel(args); return;
+        }
+    }
+
+    private static void AbrirPanel(string[] args)
+    {
+        using var instancia = Instancia.Tomar(() => Dispatcher.UIThread.Post(App.MostrarPanel));
+        if (instancia is null) return;
+        ConstruirApp().StartWithClassicDesktopLifetime(args);
+    }
+
+    // Codigo 1 y no 2: con 2 Claude Code frena lo que estaba haciendo.
+    private static void Responder(Action<string> atender, string? luego = null)
+    {
+        var entrada = Console.In.ReadToEnd();
+        try { atender(entrada); }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Hilos de Claudio: " + ex.Message);
+            Environment.ExitCode = 1;
+        }
+        if (luego is not null) Environment.ExitCode = Encadenar(luego, entrada);
+    }
+
+    private static int Encadenar(string comando, string entrada)
+    {
+        var psi = new ProcessStartInfo("bash") { RedirectStandardInput = true, UseShellExecute = false };
+        psi.ArgumentList.Add("-c");
+        psi.ArgumentList.Add(comando);
+        using var p = Process.Start(psi)!;
+        try
+        {
+            p.StandardInput.Write(entrada);
+            p.StandardInput.Close();
+        }
+        catch (IOException) { }
+        p.WaitForExit();
+        return p.ExitCode;
+    }
+
+    private static void Integrar(Action<string> accion, string binario = "")
+    {
+        try { accion(binario); }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine(ex.Message);
+            Environment.ExitCode = 1;
         }
     }
 
@@ -45,7 +103,7 @@ internal static class Programa
     {
         var c = Datos.PorId(id);
         if (c is null) { Console.WriteLine($"no hay ninguna conversacion con id '{id}'"); return; }
-        var ctx = Transcripts.DeSesion(c.Cwd, c.Sesion, c.ContextoMax);
+        var ctx = Transcripts.DeSesion(c.Cwd, c.Sesion);
         Console.WriteLine($"  {c.Titulo}");
         Console.WriteLine($"    id       : {c.Id}");
         Console.WriteLine($"    proyecto : {c.Proyecto}{(c.Rama is null ? "" : $"  ({c.Rama})")}");
@@ -53,8 +111,7 @@ internal static class Programa
         Console.WriteLine($"    sesion   : {c.Sesion}");
         Console.WriteLine($"    fecha    : {c.Fecha}");
         if (ctx.Hay)
-            Console.WriteLine($"    contexto : {Transcripts.FormatoTokens(ctx.Tokens)} de " +
-                              $"{Transcripts.FormatoTokens(ctx.Limite)}  ({ctx.Porcentaje:0.#}%)");
+            Console.WriteLine($"    contexto : {ctx.Texto}");
         if (c.Recap is { Length: > 0 }) Console.WriteLine($"    recap    : {c.Recap}");
         if (Datos.Notas(c.Id) is { Length: > 0 } n) Console.WriteLine($"    notas    : {n}");
     }
@@ -96,9 +153,7 @@ internal static class Programa
         foreach (var f in Transcripts.Todos().Take(cuantas))
         {
             var c = Transcripts.DeTranscript(f.FullName);
-            var uso = c.Hay
-                ? $"{c.Porcentaje,5:0.0}%  {Transcripts.FormatoTokens(c.Tokens),6} / {Transcripts.FormatoTokens(c.Limite),-6} [{c.Fuente}]"
-                : "  sin datos de contexto";
+            var uso = c.Hay ? c.Texto : "sin datos de contexto";
             Console.WriteLine($"{f.Name[..8]}  {f.LastWriteTime:dd/MM HH:mm}  {uso}");
             if (c.Recap is { Length: > 0 } r)
                 Console.WriteLine($"          {(r.Length > 90 ? r[..90] : r)}");
@@ -178,8 +233,8 @@ internal static class Programa
 
         foreach (var c in todas)
         {
-            var ctx = Transcripts.DeSesion(c.Cwd, c.Sesion, c.ContextoMax);
-            var uso = ctx.Hay ? $"{ctx.Porcentaje,5:0.0}%" : "    -";
+            var ctx = Transcripts.DeSesion(c.Cwd, c.Sesion);
+            var uso = ctx.Porcentaje is { } p ? $"{p,5:0.#}%" : "     -";
             var etiquetas = c.Etiquetas.Count > 0
                 ? "  [" + string.Join(" ", c.Etiquetas.Select(e => e.Nombre)) + "]"
                 : "";

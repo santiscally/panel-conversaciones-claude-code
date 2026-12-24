@@ -13,22 +13,19 @@ namespace Conversaciones.Nucleo;
 public static class Guardado
 {
     /// <summary>
-    /// Cual es la sesion en curso para esta carpeta. Claude Code publica la suya
-    /// en el entorno; sin eso se cae al transcript mas reciente del proyecto, que
-    /// con dos sesiones abiertas a la vez puede ser la otra.
+    /// La sesion en curso y su carpeta. Manda el id que Claude Code publica en el
+    /// entorno; sin eso, el transcript mas reciente de esta carpeta.
     /// </summary>
-    public static string? SesionActual(string cwd)
+    private static (string Cwd, string Sesion)? SesionActual(string cwd, string? sesion)
     {
+        sesion ??= Environment.GetEnvironmentVariable("CLAUDE_CODE_SESSION_ID");
+        if (!string.IsNullOrWhiteSpace(sesion))
+            return Transcripts.Ubicar(sesion) is { } u ? (u.Cwd, sesion) : null;
+
         var dir = Path.Combine(Transcripts.RaizProyectos, Transcripts.CarpetaProyecto(cwd));
         if (!Directory.Exists(dir)) return null;
-
-        var delEntorno = Environment.GetEnvironmentVariable("CLAUDE_CODE_SESSION_ID");
-        if (!string.IsNullOrWhiteSpace(delEntorno) &&
-            File.Exists(Path.Combine(dir, delEntorno + ".jsonl"))) return delEntorno;
-
-        return new DirectoryInfo(dir).EnumerateFiles("*.jsonl")
-            .OrderByDescending(f => f.LastWriteTimeUtc)
-            .FirstOrDefault()?.Name.Replace(".jsonl", "");
+        var ultimo = new DirectoryInfo(dir).EnumerateFiles("*.jsonl").MaxBy(f => f.LastWriteTimeUtc);
+        return ultimo is null ? null : (cwd, Path.GetFileNameWithoutExtension(ultimo.Name));
     }
 
     /// <summary>
@@ -89,13 +86,14 @@ public static class Guardado
     }
 
     /// <summary>Guarda la conversacion en curso. Devuelve el texto a mostrar.</summary>
-    public static string Guardar(string cwd, string? titulo, string? recap, string? notas = null)
+    public static string Guardar(string cwd, string? titulo, string? recap, string? notas = null,
+                                 string? sesion = null)
     {
-        var sesion = SesionActual(cwd);
-        if (sesion is null)
+        if (SesionActual(cwd, sesion) is not { } actual)
             return $"No encuentro ninguna sesion de Claude Code para esta carpeta.\nBuscaba en: " +
                    Path.Combine(Transcripts.RaizProyectos, Transcripts.CarpetaProyecto(cwd));
 
+        (cwd, sesion) = actual;
         var proyecto = new DirectoryInfo(cwd).Name;
         titulo = string.IsNullOrWhiteSpace(titulo)
             ? NombreSesion(cwd, sesion) ?? $"{proyecto} - {DateTime.Now:dd/MM/yyyy HH:mm}"
@@ -111,8 +109,7 @@ public static class Guardado
                     $"    proyecto : {proyecto}{(rama is null ? "" : $"  ({rama})")}\n" +
                     $"    sesion   : {sesion}\n";
         if (ctx.Hay)
-            texto += $"    contexto : {Transcripts.FormatoTokens(ctx.Tokens)} de " +
-                     $"{Transcripts.FormatoTokens(ctx.Limite)}  ({ctx.Porcentaje:0.#}%)\n";
+            texto += $"    contexto : {ctx.Texto}\n";
         if (antes is not null) texto += $"\n    Antes se llamaba: {antes}\n";
         return texto;
     }

@@ -15,13 +15,16 @@
           BoxShadow="0 6 18 0 #66000000">
     <DockPanel>
 
-      <Grid DockPanel.Dock="Top" Name="barraTitulo" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,10">
+      <Grid DockPanel.Dock="Top" Name="barraTitulo" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,10">
         <TextBlock Text="Conversaciones" Foreground="#F2F5F9" FontSize="13.5"
                    FontWeight="SemiBold" VerticalAlignment="Center" />
-        <Button Grid.Column="1" Name="btnRefrescar" Content="&#x21BB;" Padding="7,1"
+        <Button Grid.Column="1" Name="btnNuevo" Content="+" Padding="7,1" FontSize="16"
+                Background="Transparent" Foreground="#6B7385" BorderThickness="0"
+                ToolTip.Tip="Empezar un chat nuevo" />
+        <Button Grid.Column="2" Name="btnRefrescar" Content="&#x21BB;" Padding="7,1"
                 Background="Transparent" Foreground="#6B7385" BorderThickness="0"
                 ToolTip.Tip="Actualizar ahora" />
-        <Button Grid.Column="2" Name="btnCerrar" Content="&#x2715;" Padding="7,1"
+        <Button Grid.Column="3" Name="btnCerrar" Content="&#x2715;" Padding="7,1"
                 Background="Transparent" Foreground="#6B7385" BorderThickness="0"
                 ToolTip.Tip="Cerrar el panel" />
       </Grid>

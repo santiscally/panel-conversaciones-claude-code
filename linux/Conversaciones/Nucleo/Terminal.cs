@@ -31,13 +31,15 @@ public static class Terminal
 
     private static string Cd(string cwd, string cmd) => $"cd {Comillas(cwd)} && {cmd}";
 
-    private static string Comillas(string s) => "'" + s.Replace("'", "'\\''") + "'";
+    internal static string Comillas(string s) => "'" + s.Replace("'", "'\\''") + "'";
 
     /// <summary>Que se va a ejecutar adentro de la terminal. El `exec bash` del
     /// final deja la ventana abierta cuando Claude Code termina, igual que el
     /// `cmd /k` de la version de Windows.</summary>
     public static string Comando(string sesion, bool remoto = false) =>
         $"claude --resume {sesion}{(remoto ? " --remote-control" : "")}; exec bash";
+
+    private const string ComandoNueva = "claude; exec bash";
 
     /// <summary>La primera terminal instalada, o null si no hay ninguna.</summary>
     public static string? Cual()
@@ -61,19 +63,31 @@ public static class Terminal
 
     /// <summary>Arma el lanzamiento sin ejecutarlo. Separado a proposito: asi se
     /// puede ver que se iba a correr sin abrir ninguna ventana.</summary>
-    public static (string Exe, string[] Args)? Preparar(string cwd, string sesion, bool remoto = false)
+    public static (string Exe, string[] Args)? Preparar(string cwd, string sesion, bool remoto = false) =>
+        PrepararComando(cwd, Comando(sesion, remoto));
+
+    private static (string Exe, string[] Args)? PrepararComando(string cwd, string comando)
     {
         var exe = Cual();
         if (exe is null) return null;
         var nombre = Path.GetFileName(exe);
         var receta = Conocidas.FirstOrDefault(t => t.Exe == nombre).Args
                      ?? ((c, cmd) => new[] { "-e", "bash", "-c", Cd(c, cmd) });
-        return (exe, receta(cwd, Comando(sesion, remoto)));
+        return (exe, receta(cwd, comando));
     }
 
-    public static bool Abrir(string cwd, string sesion, bool remoto = false)
+    public static bool Abrir(string cwd, string sesion, bool remoto = false) =>
+        Lanzar(cwd, Preparar(cwd, sesion, remoto));
+
+    /// <summary>Empieza un chat nuevo en esa carpeta. Devuelve el motivo si no pudo.</summary>
+    public static string? AbrirNueva(string carpeta)
     {
-        var plan = Preparar(cwd, sesion, remoto);
+        if (!Existe(carpeta)) return $"La carpeta ya no existe: {carpeta}";
+        return Lanzar(carpeta, PrepararComando(carpeta, ComandoNueva)) ? null : "No pude abrir una terminal.";
+    }
+
+    private static bool Lanzar(string cwd, (string Exe, string[] Args)? plan)
+    {
         if (plan is null) return false;
         var psi = new ProcessStartInfo(plan.Value.Exe) { UseShellExecute = false, WorkingDirectory = Existe(cwd) ? cwd : "/" };
         foreach (var a in plan.Value.Args) psi.ArgumentList.Add(a);
