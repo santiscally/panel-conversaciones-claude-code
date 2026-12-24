@@ -15,6 +15,16 @@ internal static class Programa
     [STAThread]
     public static void Main(string[] args)
     {
+        try { Atender(args); }
+        catch (DatoInvalido ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            Environment.ExitCode = 1;
+        }
+    }
+
+    private static void Atender(string[] args)
+    {
         switch (args.Length > 0 ? args[0] : "")
         {
             case "--verificar": Verificar(); return;

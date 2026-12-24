@@ -25,7 +25,14 @@ public sealed class BotonIcono : Button
         ["arriba"] = "M6 15l6-6 6 6",
         ["abajo"] = "M6 9l6 6 6-6",
         ["minimizar"] = "M6 12h12",
-        ["cerrar"] = "M6 6l12 12M18 6L6 18"
+        ["cerrar"] = "M6 6l12 12M18 6L6 18",
+        ["antena"] = "M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.3a4.3 4.3 0 0 1 6 0M12 19.5v.1",
+        ["etiqueta"] = "M4 4h8l8.5 8.5-8 8L4 12zM8.2 8.2v.1",
+        ["archivar"] = "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
+        ["tacho"] = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
+        ["lapiz"] = "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3",
+        ["tilde"] = "M5 12l5 5 9-10",
+        ["engranaje"] = "M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"
     };
 
     private readonly Path _dibujo = new()

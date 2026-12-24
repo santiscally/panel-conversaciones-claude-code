@@ -24,7 +24,8 @@ public static class Guardado
 
         var dir = Path.Combine(Transcripts.RaizProyectos, Transcripts.CarpetaProyecto(cwd));
         if (!Directory.Exists(dir)) return null;
-        var ultimo = new DirectoryInfo(dir).EnumerateFiles("*.jsonl").MaxBy(f => f.LastWriteTimeUtc);
+        var ultimo = new DirectoryInfo(dir).EnumerateFiles("*.jsonl")
+            .Where(f => Guid.TryParseExact(Path.GetFileNameWithoutExtension(f.Name), "D", out _)).MaxBy(f => f.LastWriteTimeUtc);
         return ultimo is null ? null : (cwd, Path.GetFileNameWithoutExtension(ultimo.Name));
     }
 
