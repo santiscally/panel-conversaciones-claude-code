@@ -28,12 +28,14 @@
                 <p:BotonIcono x:Name="btnArriba" Icono="pin" />
                 <p:BotonIcono x:Name="btnArchivo" Icono="archivar" />
                 <p:BotonIcono x:Name="btnHistorial" Icono="historial" />
+                <p:BotonIcono x:Name="btnAyuda" Icono="info" ToolTip.Tip="Cómo funciona" />
                 <p:BotonIcono x:Name="btnColapsar" Icono="arriba" />
                 <p:BotonIcono x:Name="btnMinimizar" Icono="minimizar" ToolTip.Tip="Minimizar" />
                 <p:BotonIcono x:Name="btnCerrar" Icono="cerrar" ToolTip.Tip="Cerrar el panel" />
               </StackPanel>
             </Border>
           </Grid>
+          <p:PanelCuentas x:Name="cuentas" Margin="0,7,0,0" />
           <Border Name="chipCuota" CornerRadius="9" Margin="0,8,0,0">
             <p:PanelCuota x:Name="cuota" />
           </Border>

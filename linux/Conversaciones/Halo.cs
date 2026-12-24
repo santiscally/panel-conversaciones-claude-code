@@ -22,37 +22,55 @@ internal sealed class Halo : Control
     private static readonly ImmutableGradientStop[] Vidrio = Paradas(
         (0.36, "#00FFFFFF"), (0.46, "#10FFFFFF"), (0.5, "#2AFFFFFF"), (0.54, "#10FFFFFF"), (0.64, "#00FFFFFF"));
 
-    private readonly Stopwatch _reloj = Stopwatch.StartNew();
-    private readonly DispatcherTimer _cuadros = new() { Interval = TimeSpan.FromMilliseconds(70) };
+    // Uno solo para todas las tarjetas: con uno cada una, la ventana se redibuja una vez por tarjeta.
+    private static readonly DispatcherTimer Cuadros = new() { Interval = TimeSpan.FromMilliseconds(90) };
+    private static readonly Stopwatch Reloj = Stopwatch.StartNew();
+    private static int _encendidos;
+
+    private bool _encendido;
 
     public Halo()
     {
         IsHitTestVisible = false;
         IsVisible = false;
-        _cuadros.Tick += (_, _) => { if (IsEffectivelyVisible) InvalidateVisual(); };
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        _cuadros.IsEnabled = IsVisible;
+        Encender(IsVisible);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
-        _cuadros.Stop();
+        Encender(false);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs cambio)
     {
         base.OnPropertyChanged(cambio);
-        if (cambio.Property == IsVisibleProperty) _cuadros.IsEnabled = IsVisible;
+        if (cambio.Property == IsVisibleProperty) Encender(IsVisible && VisualRoot is not null);
+    }
+
+    private void Encender(bool encendido)
+    {
+        if (encendido == _encendido) return;
+        _encendido = encendido;
+        if (encendido) Cuadros.Tick += Avanzar;
+        else Cuadros.Tick -= Avanzar;
+        _encendidos += encendido ? 1 : -1;
+        Cuadros.IsEnabled = _encendidos > 0;
+    }
+
+    private void Avanzar(object? origen, EventArgs e)
+    {
+        if (IsEffectivelyVisible) InvalidateVisual();
     }
 
     public override void Render(DrawingContext dibujo)
     {
-        var ms = _reloj.Elapsed.TotalMilliseconds;
+        var ms = Reloj.Elapsed.TotalMilliseconds;
         var marco = new Rect(Bounds.Size).Deflate(Grosor / 2);
         dibujo.DrawRectangle(null, Base, marco, Radio, Radio);
 
