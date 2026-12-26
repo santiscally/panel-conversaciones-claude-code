@@ -12,15 +12,25 @@ pantalla -- y el XAML se parece lo suficiente como para mudar el diseño.
 
 QUE ANDA HOY
 ------------
-  - Lista las conversaciones guardadas con el nombre que tienen en Claude Code,
-    proyecto, rama, barra de contexto, recap (o el ultimo pedido) y etiquetas.
+  - Muestra tus carpetas, y adentro de cada una las charlas que empezaron ahi:
+    primero las abiertas y despues las mas recientes. Plegada, solo las abiertas.
+    Una charla va a la carpeta mas cercana; la home toma las que empezaron justo
+    ahi. Las de carpetas que no agregaste se ven solo en el historial.
+  - El "+" de cada carpeta empieza un chat nuevo ahi, con la memoria y la
+    configuracion de ese proyecto. El chat aparece cuando le escribis; si lo
+    cerras antes, no queda nada.
+  - Las carpetas se agregan desde el "+" de arriba, y se renombran, se quitan y
+    se arrastran para ordenarlas. Viven en ~/.config/conversaciones/carpetas.json
+    y quitar una no borra sus charlas.
+  - Una charla guardada es una tarjeta: nombre, proyecto, rama, barra de contexto,
+    recap (o el ultimo pedido) y etiquetas. Una sin guardar es una fila simple.
     Se actualiza apenas una charla trae datos nuevos.
   - Un punto azul marca las que estan abiertas, y el borde se ilumina mientras
     Claude trabaja. Las dos cosas salen de ~/.claude/sessions.
   - Un click reabre la conversacion en la terminal del escritorio. Si ya esta
     abierta, trae esa terminal al frente (solo en GNOME Terminal).
-  - Desde cada tarjeta: arrastrar para ordenar, etiquetas de colores, archivar,
-    quitar del panel, borrar la charla y abrirla con Remote Control. Borrar es
+  - Desde cada tarjeta: etiquetas de colores, archivar, quitar lo guardado (la
+    charla queda como fila simple), borrar la charla y abrirla con Remote Control. Borrar es
     definitivo, pregunta antes y no toca una charla que esta abierta. Saca la
     charla y sus adjuntos; el historial de prompts de Claude Code no lo toca.
   - Al costado se abren el archivo (devolver, quitar o borrar) y el historial:
@@ -31,9 +41,6 @@ QUE ANDA HOY
   - Muestra la cuota diaria y la semanal, con la hora en que se renuevan.
   - Se estira por los costados y por abajo, se colapsa, se fija con el candado y
     recuerda donde quedo, en ~/.config/conversaciones/ventana.json.
-  - El "+" empieza un chat nuevo en la carpeta que elijas: tu home y las que
-    agregues, guardadas en ~/.config/conversaciones/carpetas.json. El chat
-    aparece en el panel cuando le escribis; si lo cerras antes, no queda nada.
   - Al llegar al 95% del punto en que Claude Code compacta, Claude corre /save
     solo, una vez por llenado. Si compacta antes, la charla se guarda igual.
   - Se abre con la sesion del escritorio, y nunca hay dos paneles a la vez.
@@ -52,6 +59,8 @@ QUE ANDA HOY
 
 DISTINTO DE WINDOWS
 -------------------
+  - El panel se organiza por carpetas. En Windows es una lista de tarjetas que se
+    ordena a mano; ese orden queda en la base, pero aca no se usa.
   - No se salta entre cuentas guardadas: para cambiar hay que volver a entrar.
   - `conversaciones guardar` no tiene tags. Las etiquetas se ponen en la tarjeta.
 

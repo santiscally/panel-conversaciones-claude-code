@@ -44,13 +44,24 @@ public abstract class EntornoGrafico : Entorno
 
     internal static Tarjeta[] Tarjetas(VentanaPanel v) => v.GetLogicalDescendants().OfType<Tarjeta>().ToArray();
 
-    internal static void Tocar(VentanaPanel v, Tarjeta t)
+    // El panel entra agrandandose, y Avalonia no toma como click uno que se corrio: se lo agranda desde ese punto.
+    protected static Point Fijo(VentanaPanel v, Control t, Point en)
     {
-        var punto = t.TranslatePoint(new Point(20, 14), v)!.Value;
+        var fondo = v.FindControl<Border>("fondo")!;
+        var ahi = t.TranslatePoint(en, fondo)!.Value;
+        fondo.RenderTransformOrigin = new RelativePoint(ahi, RelativeUnit.Absolute);
+        return fondo.TranslatePoint(ahi, v)!.Value;
+    }
+
+    internal static void Tocar(VentanaPanel v, Control t)
+    {
+        var punto = Fijo(v, t, new Point(20, 14));
         v.MouseDown(punto, MouseButton.Left);
         v.MouseUp(punto, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
     }
+
+    internal static GrupoCarpeta[] Grupos(VentanaPanel v) => v.GetLogicalDescendants().OfType<GrupoCarpeta>().ToArray();
 
     protected static string[] Textos(ILogical desde) =>
         desde.GetLogicalDescendants().OfType<TextBlock>()
@@ -85,6 +96,8 @@ public abstract class EntornoGrafico : Entorno
         var cwd = Carpeta("p");
         Transcript(cwd, sesion);
         Datos.Guardar(titulo, cwd, sesion, "p", null, recap, 0);
+        Carpetas.Agregar(cwd);
+        Desplegar(cwd, true);
         return cwd;
     }
 }
@@ -103,7 +116,7 @@ public class PanelTests : EntornoGrafico
 
     [Fact]
     public Task Vacio_explica_como_empezar() => EnPanel(v =>
-        Assert.Contains(Textos(v), t => t.StartsWith("Todavía no hay conversaciones")));
+        Assert.Contains(Textos(v), t => t.StartsWith("Todavía no hay charlas")));
 
     [Fact]
     public Task La_tarjeta_muestra_lo_que_informa_Claude()
@@ -168,7 +181,7 @@ public class PanelTests : EntornoGrafico
             Latir(v);
 
             Assert.Equal(antes, Tarjetas(v));
-            Assert.Contains("61%  ·  244k tokens", Textos(antes[1]));
+            Assert.Contains("61%  ·  244k tokens", Textos(antes.Single(t => t.Ficha.Titulo == "Otra")));
         });
     }
 
@@ -247,6 +260,8 @@ public class PanelTests : EntornoGrafico
     {
         var cwd = Carpeta("nuevo");
         Nuevas.Anotar(Sesion, cwd);
+        Carpetas.Agregar(cwd);
+        SesionAbierta(Sesion);
 
         return EnPanel(v =>
         {

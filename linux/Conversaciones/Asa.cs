@@ -8,7 +8,7 @@ using Avalonia.Media;
 
 namespace Conversaciones;
 
-/// <summary>Los seis puntitos de donde se agarra una tarjeta para moverla.</summary>
+/// <summary>Los seis puntitos de donde se agarra una carpeta para moverla.</summary>
 internal sealed class Asa : Canvas
 {
     public Asa()

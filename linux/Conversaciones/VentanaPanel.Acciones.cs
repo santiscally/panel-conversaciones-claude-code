@@ -44,22 +44,22 @@ public partial class VentanaPanel : IAcciones
     });
 
     void IAcciones.Archivar(Ficha ficha) => Hacer("No pude archivarla", () =>
-        Escribir(() => Datos.Archivar(ficha.Conv.Id, !ficha.Conv.Archivada)));
+        Escribir(() => Datos.Archivar(ficha.Conv.Id, !ficha.Conv.Archivada), ficha.Conv.Archivada ? ficha.Conv.Cwd : null));
 
-    void IAcciones.Sumar(Charla charla) => Hacer("No pude sumarla al panel", () => Escribir(() =>
+    void IAcciones.Sumar(Charla charla) => Hacer("No pude guardarla", () => Escribir(() =>
     {
         if (charla.Conv is { } c) Datos.Archivar(c.Id, false);
         else if (Transcripts.Ubicar(charla.Sesion) is null)
-            throw new DatoInvalido("No sé en qué carpeta se usó esa charla, así que no la puedo sumar.");
+            throw new DatoInvalido("No sé en qué carpeta se usó esa charla, así que no la puedo guardar.");
         else Guardado.Guardar(charla.Cwd, charla.Nombre, null, null, charla.Sesion);
-    }));
+    }, charla.Cwd));
 
     void IAcciones.Quitar(Ficha ficha) => Hacer("No pude quitarla", async () =>
     {
-        var acepto = await Confirmacion.Pedir(this, new Pregunta("Quitar del panel", "Quitar")
+        var acepto = await Confirmacion.Pedir(this, new Pregunta("Quitar lo guardado", "Quitar")
         {
             Nombre = ficha.Titulo,
-            Aviso = "La charla no se borra: sigue en disco y se puede volver a guardar."
+            Aviso = "Se van su resumen, sus notas y sus etiquetas. La charla no se borra: sigue en su carpeta."
         });
         if (acepto) await Escribir(() => Datos.Quitar(ficha.Conv.Id));
     });
@@ -115,17 +115,6 @@ public partial class VentanaPanel : IAcciones
     private bool Lanzada(string sesion, TimeSpan hace) =>
         DateTime.Now - _abiertasRecien.GetValueOrDefault(sesion) < hace;
 
-    void IAcciones.Arrastrar(Tarjeta tarjeta, PointerPressedEventArgs e)
-    {
-        if (!Bloqueado) _arrastre.Empezar(tarjeta, e);
-    }
-
-    private void Ordenar(IReadOnlyList<string> ids) => Hacer("No pude guardar el orden", () =>
-    {
-        _fichas = ids.Select(id => _fichas.First(f => f.Conv.Id == id)).ToList();
-        return Escribir(() => Datos.Ordenar(ids));
-    });
-
     // Claude tarda en anunciarse: sin la espera, un doble click abre la charla dos veces.
     private void AbrirTerminal(Charla c, bool remoto)
     {
@@ -151,11 +140,13 @@ public partial class VentanaPanel : IAcciones
     private double AltoDePantalla() =>
         Screens.ScreenFromWindow(this) is { } p ? p.WorkingArea.Height / p.Scaling : Preferencias.AltoMaximo;
 
-    private async Task Escribir(Action cambio)
+    private async Task Escribir(Action cambio, string? seVeriaEn = null)
     {
         _cambios++;
         try { await Task.Run(cambio); }
         finally { await Releer(); }
+        if (seVeriaEn is not null && Carpetas.De(seVeriaEn, _grupos.Select(g => g.Carpeta).ToList()) is null)
+            Avisar("Guardada. Para verla en el panel, agregá su carpeta con el +.");
     }
 
     private async Task Releer()

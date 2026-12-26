@@ -11,6 +11,9 @@ public sealed record Charla(string Sesion, string Cwd, string? Nombre, long Byte
 {
     public string? Ruta { get; init; }
 
+    /// <summary>Si tiene algun mensaje: abrir Claude Code y salir tambien deja un archivo.</summary>
+    public bool Escrita { get; init; } = true;
+
     public string Titulo => Nombre ?? $"(sin nombre)  {Sesion[..8]}";
 }
 
@@ -20,7 +23,7 @@ public static class Historial
 {
     private const int LineasDeArranque = 400;
 
-    private static readonly ConcurrentDictionary<string, (string Sello, string Cwd, string? Nombre)> Vistas = new();
+    private static readonly ConcurrentDictionary<string, (string Sello, string Cwd, string? Nombre, bool Escrita)> Vistas = new();
 
     public static IReadOnlyList<Charla> Leer()
     {
@@ -67,11 +70,11 @@ public static class Historial
         var sesion = Path.GetFileNameWithoutExtension(f.Name);
         try
         {
-            var (cwd, nombre) = Mirar(f);
+            var (cwd, nombre, escrita) = Mirar(f);
             var conv = Suya(sesion, f.FullName, guardadas);
             var charla = new Charla(sesion, cwd, conv?.Titulo ?? Estados.Leer(sesion)?.Nombre ?? nombre, 0, f.LastWriteTime, conv)
             {
-                Ruta = f.FullName
+                Ruta = f.FullName, Escrita = escrita
             };
             return charla with { Bytes = Borrado.Rastros(charla).Sum(r => r.Bytes) };
         }
@@ -79,14 +82,15 @@ public static class Historial
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    private static (string Cwd, string? Nombre) Mirar(FileInfo f)
+    private static (string Cwd, string? Nombre, bool Escrita) Mirar(FileInfo f)
     {
         var sello = $"{f.LastWriteTimeUtc.Ticks}|{f.Length}";
-        if (Vistas.TryGetValue(f.FullName, out var vista) && vista.Sello == sello) return (vista.Cwd, vista.Nombre);
+        if (Vistas.TryGetValue(f.FullName, out var vista) && vista.Sello == sello) return (vista.Cwd, vista.Nombre, vista.Escrita);
         var carpeta = f.Directory!.Name;
         var cwd = Transcripts.CwdDe(f.FullName, carpeta, LineasDeArranque) ?? carpeta;
         var nombre = Guardado.NombreEn(f.FullName);
-        Vistas[f.FullName] = (sello, cwd, nombre);
-        return (cwd, nombre);
+        var escrita = File.ReadLines(f.FullName).Any(Nuevas.EsMensaje);
+        Vistas[f.FullName] = (sello, cwd, nombre, escrita);
+        return (cwd, nombre, escrita);
     }
 }
