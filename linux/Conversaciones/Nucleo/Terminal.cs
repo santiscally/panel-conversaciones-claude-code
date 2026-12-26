@@ -109,6 +109,10 @@ public static class Terminal
     public static bool Abrir(string cwd, string sesion, bool remoto = false, string? nombre = null) =>
         Lanzar(cwd, Preparar(cwd, sesion, remoto, nombre));
 
+    /// <summary>Abre una terminal con un login. El panel no ve lo que se escribe ahi.</summary>
+    public static bool AbrirLogin(string comando) =>
+        Lanzar(Carpetas.Home, PrepararComando(Carpetas.Home, comando + "; exec bash"));
+
     /// <summary>Empieza un chat nuevo en esa carpeta. Devuelve el motivo si no pudo.</summary>
     public static string? AbrirNueva(string carpeta)
     {

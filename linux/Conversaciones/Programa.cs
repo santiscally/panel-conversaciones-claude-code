@@ -5,6 +5,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Threading;
 using Conversaciones.Nucleo;
+using Microsoft.Data.Sqlite;
 
 [assembly: System.Runtime.Versioning.SupportedOSPlatform("linux")]
 
@@ -16,7 +17,7 @@ internal static class Programa
     public static void Main(string[] args)
     {
         try { Atender(args); }
-        catch (DatoInvalido ex)
+        catch (Exception ex) when (ex is DatoInvalido or SqliteException or IOException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine(ex.Message);
             Environment.ExitCode = 1;
@@ -41,6 +42,9 @@ internal static class Programa
                     args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null,
                     Opcion(args, "--recap"), Opcion(args, "--notas")).Replace("\n", "\n  "));
                 return;
+            case "borrar": Comandos.Borrar(args[1..]); return;
+            case "remoto": Comandos.Remoto(args[1..]); return;
+            case "cerrar": Comandos.Cerrar(); return;
             case "estado": Responder(e => Estados.Registrar(e), Opcion(args, "--luego")); return;
             case "vigilar": Responder(e => { if (Vigilante.Atender(e) is { } r) Console.Write(r); }); return;
             case "--integrar": Integrar(Integracion.Instalar, args[1]); return;
@@ -63,7 +67,8 @@ internal static class Programa
 
     private static void AbrirPanel(string[] args)
     {
-        using var instancia = Instancia.Tomar(() => Dispatcher.UIThread.Post(App.MostrarPanel));
+        using var instancia = Instancia.Tomar(
+            () => Dispatcher.UIThread.Post(App.MostrarPanel), () => Dispatcher.UIThread.Post(App.CerrarPanel));
         if (instancia is null) return;
         ConstruirApp().StartWithClassicDesktopLifetime(args);
     }

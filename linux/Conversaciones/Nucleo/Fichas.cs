@@ -29,13 +29,13 @@ public static class Fichas
 {
     private static readonly ConcurrentDictionary<string, (string Sello, string? Nombre)> Nombres = new();
 
-    public static List<Ficha> Leer(IReadOnlyDictionary<string, SesionViva> vivas) =>
-        Datos.Conversaciones().Select(c => Armar(c, vivas.GetValueOrDefault(c.Sesion))).ToList();
+    public static List<Ficha> Leer(IReadOnlyDictionary<string, SesionViva> vivas, bool anotar = true) =>
+        Datos.Conversaciones().Select(c => Armar(c, vivas.GetValueOrDefault(c.Sesion), anotar)).ToList();
 
-    private static Ficha Armar(Conversacion c, SesionViva? viva)
+    private static Ficha Armar(Conversacion c, SesionViva? viva, bool anotar)
     {
         var titulo = viva?.Nombre ?? Estados.Leer(c.Sesion)?.Nombre ?? NombreEnDisco(c) ?? c.Titulo;
-        if (titulo != c.Titulo) Renombrar(c.Id, titulo);
+        if (anotar && titulo != c.Titulo) Renombrar(c.Id, titulo);
         return new Ficha(c, titulo, Transcripts.DeSesion(c.Cwd, c.Sesion), viva);
     }
 

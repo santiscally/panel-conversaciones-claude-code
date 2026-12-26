@@ -26,6 +26,8 @@ QUE ANDA HOY
   - Al costado se abren el archivo (devolver, quitar o borrar) y el historial:
     todas las charlas que hay en disco, esten o no en el panel. Se buscan por
     nombre o carpeta, se ordenan por fecha o tamano y se borran varias juntas.
+  - Muestra que cuenta de Claude y de GitHub esta en uso. Un click abre el login
+    en una terminal: el panel no muestra, copia ni guarda credenciales.
   - Muestra la cuota diaria y la semanal, con la hora en que se renuevan.
   - Se estira por los costados y por abajo, se colapsa, se fija con el candado y
     recuerda donde quedo, en ~/.config/conversaciones/ventana.json.
@@ -35,6 +37,9 @@ QUE ANDA HOY
   - Al llegar al 95% del punto en que Claude Code compacta, Claude corre /save
     solo, una vez por llenado. Si compacta antes, la charla se guarda igual.
   - Se abre con la sesion del escritorio, y nunca hay dos paneles a la vez.
+  - `conversaciones borrar <id>`, `conversaciones remoto <parte del titulo>` y
+    `conversaciones cerrar` hacen lo mismo que el panel desde una terminal. Las
+    dos primeras, sin argumentos, listan lo que hay; con --simular no tocan nada.
   - `conversaciones guardar` guarda la charla en curso, deduciendo sesion,
     proyecto, rama y titulo. Reguardar ACTUALIZA la misma entrada: la identidad
     es el uuid de la sesion, no el titulo, que cambia con /rename.
@@ -45,10 +50,10 @@ QUE ANDA HOY
     El SDK de .NET lo baja solo si falta; las bibliotecas X11 no, porque piden
     root: ahi da el comando exacto para la distro que detecte.
 
-LO QUE FALTA
-------------
-  - Del panel de Windows no estan: las cuentas y la ayuda.
-  - El comando no tiene tags ni borrado todavia.
+DISTINTO DE WINDOWS
+-------------------
+  - No se salta entre cuentas guardadas: para cambiar hay que volver a entrar.
+  - `conversaciones guardar` no tiene tags. Las etiquetas se ponen en la tarjeta.
 
 COMO SE INSTALA
 ---------------

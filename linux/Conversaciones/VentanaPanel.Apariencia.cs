@@ -40,6 +40,10 @@ public partial class VentanaPanel
         Boton("btnCandado").Click += (_, _) => Cambiar(_preferencias with { Bloqueado = !Bloqueado });
         Boton("btnArriba").Click += (_, _) => Cambiar(_preferencias with { Arriba = !_preferencias.Arriba });
         Boton("btnColapsar").Click += (_, _) => Colapsar();
+        Boton("btnAyuda").Click += (_, _) => Hacer("No pude abrir la ayuda", () => new DialogoAyuda(AltoDePantalla()).Abrir(this));
+        this.FindControl<PanelCuentas>("cuentas")!.Conectar(
+            () => PedirLogin("Claude Code", "claude auth login", "Es una sola para todas las conversaciones: también puede cambiar la de las que ya tenés abiertas."),
+            () => PedirLogin("GitHub", "gh auth login", "La cuenta de gh es la de toda la computadora, no solo la del panel."));
         ConectarCajon(deslizador);
         ConectarBordes(deslizador);
 
@@ -151,6 +155,7 @@ public partial class VentanaPanel
         this.FindControl<StackPanel>("cabecera")!.Margin = Bloqueado ? new Thickness(Aire, 0, Aire, 10) : new Thickness(0, 0, 0, 10);
         _lista.Margin = Bloqueado ? new Thickness(0, 4, 0, 10) : default;
         this.FindControl<Grid>("chipTitulo")!.IsVisible = !Bloqueado;
+        this.FindControl<PanelCuentas>("cuentas")!.IsVisible = !Bloqueado;
         VestirChip(this.FindControl<Border>("chipBotones")!, new Thickness(5, 3));
         VestirChip(this.FindControl<Border>("chipCuota")!, new Thickness(10, 6, 10, 7));
 

@@ -23,6 +23,9 @@ public sealed record Lectura(
     IReadOnlyDictionary<string, SesionViva> Vivas, string Sello, IReadOnlyList<Ficha>? Fichas,
     IReadOnlyList<Conversacion> Archivadas, Cuota? Cuota, DateTime CuotaDe, bool RemotoPermitido, string? Problema)
 {
+    public CuentaClaude? Claude { get; } = Cuentas.Claude();
+    public string? GitHub { get; } = Cuentas.GitHub();
+
     public static Lectura Hacer(string selloAnterior, bool forzar)
     {
         var vivas = Sesiones.Vivas();

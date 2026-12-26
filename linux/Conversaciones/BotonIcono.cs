@@ -35,6 +35,8 @@ public sealed class BotonIcono : Button
         ["historial"] = "M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 2",
         ["calendario"] = "M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4",
         ["tamano"] = "M5 20v-6M12 20V4M19 20V9",
+        ["info"] = "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 11v5.5M12 7.5v.1",
+        ["persona"] = "M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM4.5 20.5a7.5 7.5 0 0 1 15 0",
         ["tilde"] = "M5 12l5 5 9-10",
         ["engranaje"] = "M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"
     };

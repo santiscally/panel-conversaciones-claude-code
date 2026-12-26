@@ -42,10 +42,11 @@ El upsert es **por sesión**, no por título: volver a guardar la misma
 conversación la actualiza, nunca la duplica. Si la renombraste con `/rename`, el
 título nuevo se toma solo.
 
-## Qué NO hace todavía
+## Etiquetar, archivar y borrar
 
-Esta es la versión Linux del panel. Las etiquetas, archivar y borrar se hacen desde
-la tarjeta; el comando todavía no los tiene. La base es la misma que en Windows, así que lo guardado acá se ve allá y al revés.
+Se hacen desde la tarjeta del panel. Para borrar también está
+`conversaciones borrar <id>`, que es definitivo: nunca lo corras con `-y` sin que
+el usuario haya confirmado esa conversación puntual.
 
 ## Ver lo guardado
 

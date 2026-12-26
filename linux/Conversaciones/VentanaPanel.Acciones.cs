@@ -138,6 +138,19 @@ public partial class VentanaPanel : IAcciones
                    string.Join(", ", Terminal.Soportadas().Take(4)) + "…");
     }
 
+    private void PedirLogin(string donde, string comando, string aviso) => Hacer("No pude abrir el login", async () =>
+    {
+        var pregunta = new Pregunta($"Entrar a {donde} con otra cuenta", "Abrir el login")
+        {
+            Icono = "persona", Filas = [(comando, null)],
+            Aviso = "Se abre una terminal con ese comando. " + aviso
+        };
+        if (await Confirmacion.Pedir(this, pregunta) && !Terminal.AbrirLogin(comando)) Avisar("No pude abrir una terminal.");
+    });
+
+    private double AltoDePantalla() =>
+        Screens.ScreenFromWindow(this) is { } p ? p.WorkingArea.Height / p.Scaling : Preferencias.AltoMaximo;
+
     private async Task Escribir(Action cambio)
     {
         _cambios++;

@@ -67,15 +67,15 @@ public abstract class EntornoGrafico : Entorno
         latido.GetAwaiter().GetResult();
     }
 
-    protected static void Hasta(Func<bool> condicion)
+    protected static void Hasta(Func<bool> condicion, Func<string>? contexto = null)
     {
         var reloj = System.Diagnostics.Stopwatch.StartNew();
-        while (!condicion() && reloj.Elapsed < TimeSpan.FromSeconds(5))
+        while (!condicion() && reloj.Elapsed < Paciencia)
         {
             Dispatcher.UIThread.RunJobs();
             Thread.Sleep(5);
         }
-        Assert.True(condicion());
+        Assert.True(condicion(), contexto?.Invoke());
     }
 
     protected static string Pie(VentanaPanel v) => v.FindControl<TextBlock>("pie")!.Text!;
@@ -222,7 +222,8 @@ public class PanelTests : EntornoGrafico
         {
             Tocar(v, Tarjetas(v).Single());
 
-            Hasta(() => File.Exists(frente) && codigo != 0 == Pie(v).StartsWith("Ya está abierta"));
+            Hasta(() => File.Exists(frente));
+            Hasta(() => codigo != 0 == Pie(v).StartsWith("Ya está abierta"), () => Pie(v));
             Assert.False(File.Exists(terminal));
         });
         claude.Kill();
