@@ -17,9 +17,6 @@ public static partial class Datos
 
     private const int RestriccionUnica = 2067;
 
-    public static void Ordenar(IReadOnlyList<string> ids) => EnLote(ids
-        .Select((id, i) => ("UPDATE conversacion SET orden = $1 WHERE id = $2", new object[] { i + 1, id })).ToArray());
-
     public static void Archivar(string id, bool archivada) =>
         EnLote(("UPDATE conversacion SET archivada = $1 WHERE id = $2", [archivada ? 1 : 0, id]));
 

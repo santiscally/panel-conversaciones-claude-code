@@ -62,11 +62,12 @@ Estado actual: guarda la conversación en curso con `conversaciones guardar`,
 lista lo guardado con su contexto y la cuota de la cuenta, marca las charlas
 abiertas y las que están trabajando, las reabre o trae su terminal al frente, y
 atiende los enlaces `claudeconv://`. El skill `/save` funciona igual que en
-Windows. El "+" empieza un chat nuevo en la carpeta que elijas, el panel se abre
-con la sesión, y una conversación que está por compactarse se guarda sola.
-Desde la tarjeta se ordena, etiqueta, archiva, quita y borra; al costado se
-abren el archivo y el historial. Tiene ayuda propia y comandos para la terminal.
-A diferencia de Windows, no salta entre cuentas guardadas.
+Windows. El panel se organiza por carpetas: cada una muestra las charlas que
+empezaron ahí y tiene un "+" para empezar otra. Se abre con la sesión, y una
+conversación que está por compactarse se guarda sola. Desde la tarjeta se
+etiqueta, archiva, quita y borra; al costado se abren el archivo y el historial.
+Tiene ayuda propia y comandos para la terminal. A diferencia de Windows, no
+salta entre cuentas guardadas.
 
 ```bash
 # el SDK de .NET 10, en el usuario y sin privilegios

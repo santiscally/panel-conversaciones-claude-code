@@ -1,6 +1,8 @@
+using Conversaciones.Nucleo;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using Xunit;
 
@@ -97,6 +99,11 @@ public abstract class Entorno : IDisposable
         File.WriteAllText(exe, "#!/bin/bash\n" + cuerpo + "\n");
         File.SetUnixFileMode(exe, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         return exe;
+    }
+
+    protected static void Desplegar(string ruta, bool desplegada = true)
+    {
+        if (Carpetas.Listar().Single(c => c.Ruta == ruta).Desplegada != desplegada) Carpetas.Alternar(ruta);
     }
 
     protected string TerminalFalsa()

@@ -13,7 +13,7 @@ namespace Conversaciones;
 /// <summary>Un boton de una fila del cajon.</summary>
 internal sealed record Accion(string Icono, string Encima, string Ayuda, Action Hacer);
 
-/// <summary>Una charla en el cajon: una archivada o una del historial.</summary>
+/// <summary>Una charla en el cajon: una archivada o una del historial. Tambien una sin guardar en su carpeta.</summary>
 internal sealed class Fila : Border
 {
     private readonly Action _abrir;
@@ -27,6 +27,7 @@ internal sealed class Fila : Border
         Icono = "tilde", Reposo = "#0B0F14", Width = 11, Height = 11, IsHitTestVisible = false, Focusable = false
     };
     private readonly Border _casilla;
+    private readonly Halo _halo = new();
     private Action<bool>? _alTildar;
 
     public Fila(string titulo, IEnumerable<Control> detalle, bool bloqueado, Action abrir, IEnumerable<Accion> acciones)
@@ -45,7 +46,6 @@ internal sealed class Fila : Border
             Tildar(!_tilde.IsVisible);
         };
         CornerRadius = new CornerRadius(9);
-        Padding = new Thickness(9, 6, 7, 7);
         Margin = new Thickness(0, 0, 0, 6);
         Cursor = new Cursor(StandardCursorType.Hand);
         Background = Estilo.Pincel(Estilo.DeTarjeta(bloqueado, false));
@@ -53,7 +53,7 @@ internal sealed class Fila : Border
         PointerExited += (_, _) => Background = Estilo.Pincel(Estilo.DeTarjeta(bloqueado, false));
         Tapped += (_, e) => { if (!Tarjeta.EsBoton(e.Source, this)) Tocar(); };
         ToolTip.SetTip(this, "Abrir la charla");
-        Child = Cuerpo(detalle, acciones);
+        Child = new Panel { Children = { Cuerpo(detalle, acciones), _halo } };
     }
 
     public string Titulo { get; }
@@ -67,6 +67,13 @@ internal sealed class Fila : Border
         _marca.Background = Estilo.Pincel(enElPanel ? Estilo.Verde : "#5A6473");
         _alTildar = alTildar;
         Marcar(tildada);
+    }
+
+    public void Estado(SesionViva? viva)
+    {
+        _marca.IsVisible = viva is not null;
+        _marca.Background = Estilo.Pincel("#60A5FA");
+        _halo.IsVisible = viva is { Trabajando: true };
     }
 
     public void Tildar(bool tildada)
@@ -99,6 +106,7 @@ internal sealed class Fila : Border
         Grid.SetColumnSpan(abajo, 2);
         return new Grid
         {
+            Margin = new Thickness(9, 6, 7, 7),
             ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"),
             RowDefinitions = new RowDefinitions("20,Auto"),
             Children = { _casilla, _marca, titulo, botones, abajo }

@@ -25,21 +25,10 @@ public class MenuNuevoTests : EntornoGrafico
     {
         var a = Carpeta("a");
         Carpetas.Agregar(a);
+        Carpetas.Renombrar(a, "Finanzas");
 
         return EnMenu((_, botones) => Assert.Equal(
-            new[] { Casa, a, "✕", "Agregar carpeta…" }, botones().Select(Rotulo)));
-    }
-
-    [Fact]
-    public Task Quitar_saca_la_carpeta_de_la_lista()
-    {
-        Carpetas.Agregar(Carpeta("a"));
-
-        return EnMenu((_, botones) =>
-        {
-            Tocar(botones().Single(b => Rotulo(b) == "✕"));
-            Assert.Equal(new[] { Casa, "Agregar carpeta…" }, botones().Select(Rotulo));
-        });
+            new[] { "casa", "Finanzas", "Agregar carpeta…" }, botones().Select(Rotulo)));
     }
 
     [Fact]
@@ -51,7 +40,7 @@ public class MenuNuevoTests : EntornoGrafico
 
         return EnMenu((v, botones) =>
         {
-            Tocar(botones().Single(b => Rotulo(b) == a));
+            Tocar(botones().Single(b => Rotulo(b) == "a"));
             Assert.Contains("ya no existe", Pie(v));
         });
     }
@@ -59,13 +48,22 @@ public class MenuNuevoTests : EntornoGrafico
     [Fact]
     public Task Una_lista_rota_avisa_y_deja_usar_la_home()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(Carpetas.Ruta)!);
-        File.WriteAllText(Carpetas.Ruta, "[roto");
+        Directory.CreateDirectory(Path.GetDirectoryName(Carpetas.Archivo)!);
+        File.WriteAllText(Carpetas.Archivo, "[roto");
 
         return EnMenu((v, botones) =>
         {
-            Assert.Equal(Casa, Rotulo(botones()[0]));
+            Assert.Equal("casa", Rotulo(botones()[0]));
             Assert.Contains("carpetas.json", Pie(v));
         });
+    }
+
+    [Fact]
+    public Task Una_lista_que_no_se_puede_leer_tambien_deja_usar_la_home()
+    {
+        Carpetas.Agregar(Carpeta("a"));
+        File.SetUnixFileMode(Carpetas.Archivo, UnixFileMode.None);
+
+        return EnMenu((_, botones) => Assert.Equal(new[] { "casa", "Agregar carpeta…" }, botones().Select(Rotulo)));
     }
 }

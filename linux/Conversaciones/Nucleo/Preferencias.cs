@@ -17,7 +17,7 @@ public sealed record Preferencias
     public bool Bloqueado { get; init; }
     public bool Colapsado { get; init; }
 
-    public static string Ruta => Path.Combine(Path.GetDirectoryName(Carpetas.Ruta)!, "ventana.json");
+    public static string Ruta => Path.Combine(Path.GetDirectoryName(Carpetas.Archivo)!, "ventana.json");
 
     public static Preferencias Leer()
     {

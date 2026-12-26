@@ -206,7 +206,7 @@ internal sealed class Cajon : Border
     {
         var acciones = new List<Accion>();
         if (c.Conv is not { Archivada: false })
-            acciones.Add(new Accion("mas", Estilo.Verde, c.Conv is null ? "Sumar al panel" : "Devolver al panel", () => _acciones!.Sumar(c)));
+            acciones.Add(new Accion("mas", Estilo.Verde, c.Conv is null ? "Guardarla" : "Devolver al panel", () => _acciones!.Sumar(c)));
         acciones.Add(new Accion("tacho", "#EF4444",
             c.Conv is null ? "Borrar la charla para siempre" : "Borrar la charla y su tarjeta para siempre", () => _acciones!.Borrar([c])));
         var fila = new Fila(c.Titulo,

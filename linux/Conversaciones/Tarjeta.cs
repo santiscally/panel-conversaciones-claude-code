@@ -13,7 +13,7 @@ using Conversaciones.Nucleo;
 
 namespace Conversaciones;
 
-/// <summary>Lo que se puede hacer desde una tarjeta.</summary>
+/// <summary>Lo que se puede hacer desde el panel.</summary>
 internal interface IAcciones
 {
     void Abrir(Charla charla);
@@ -23,7 +23,11 @@ internal interface IAcciones
     void Quitar(Ficha ficha);
     void Sumar(Charla charla);
     void Borrar(IReadOnlyList<Charla> charlas);
-    void Arrastrar(Tarjeta tarjeta, PointerPressedEventArgs e);
+    void Empezar(Carpeta carpeta);
+    void Desplegar(Carpeta carpeta);
+    void Renombrar(Carpeta carpeta);
+    void Sacar(Grupo grupo);
+    void Arrastrar(GrupoCarpeta grupo, PointerPressedEventArgs e);
 }
 
 /// <summary>Una conversacion del panel. Se actualiza en el lugar: rehacerla cortaria la animacion y los clicks.</summary>
@@ -83,14 +87,6 @@ internal sealed class Tarjeta : Border
         Estado(ficha.Viva);
     }
 
-    /// <summary>Mientras se la arrastra va por encima de las demas.</summary>
-    public void Levantar(bool arriba)
-    {
-        ZIndex = arriba ? 10 : 0;
-        Background = Estilo.Pincel(arriba ? Estilo.DeTarjeta(true, true) : Estilo.DeTarjeta(_bloqueado, false));
-        BoxShadow = arriba ? BoxShadows.Parse("0 5 18 0 #8C000000") : default;
-    }
-
     public void Estado(SesionViva? viva, bool remotoPermitido = true)
     {
         var remota = viva is { Remota: true };
@@ -134,19 +130,13 @@ internal sealed class Tarjeta : Border
             _punto, _remoto,
             Boton("etiqueta", "#A78BFA", "Etiquetas", _acciones.Etiquetar),
             Boton("archivar", Estilo.Verde, "Archivar: la esconde del panel, sin borrar nada", _acciones.Archivar),
-            Boton("cerrar", Estilo.Rojo, "Quitar del panel", _acciones.Quitar),
+            Boton("cerrar", Estilo.Rojo, "Quitarle el resumen, las notas y las etiquetas", _acciones.Quitar),
             Boton("tacho", "#EF4444", "Borrar la charla para siempre", f => _acciones.Borrar([f.Charla]))
         }
     };
 
     private Control Cuerpo()
     {
-        var asa = new Asa();
-        asa.PointerPressed += (_, e) =>
-        {
-            e.Handled = true;
-            if (e.GetCurrentPoint(asa).Properties.IsLeftButtonPressed) _acciones.Arrastrar(this, e);
-        };
         var botones = Botonera();
         _chips.Background = Brushes.Transparent;
         _chips.Tapped += (_, _) => _acciones.Etiquetar(Ficha);
@@ -158,9 +148,7 @@ internal sealed class Tarjeta : Border
         _dato.HorizontalAlignment = HorizontalAlignment.Right;
         _dato.Margin = new Thickness(0, 5, 0, 0);
         _chips.Margin = new Thickness(0, 3, 0, 0);
-        Grid.SetRowSpan(asa, 2);
-        Grid.SetColumn(_titulo, 1);
-        Grid.SetColumn(botones, 2);
+        Grid.SetColumn(botones, 1);
         Grid.SetColumn(_barra, 1);
 
         var barra = new Grid
@@ -169,14 +157,13 @@ internal sealed class Tarjeta : Border
         };
         var detalle = new StackPanel { Children = { _subtitulo, _resumen, barra, _dato, _chips } };
         Grid.SetRow(detalle, 1);
-        Grid.SetColumn(detalle, 1);
         Grid.SetColumnSpan(detalle, 2);
         return new Grid
         {
             Margin = new Thickness(10, 8, 10, 9),
-            ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
             RowDefinitions = new RowDefinitions("20,Auto"),
-            Children = { asa, _titulo, botones, detalle }
+            Children = { _titulo, botones, detalle }
         };
     }
 

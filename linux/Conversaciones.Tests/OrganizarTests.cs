@@ -17,16 +17,6 @@ public class OrganizarTests : Entorno
         Datos.Conversaciones(archivadas).Select(c => c.Titulo);
 
     [Fact]
-    public void El_orden_nuevo_queda_guardado()
-    {
-        var (a, b) = (Nueva("A", Sesion), Nueva("B", Otra));
-
-        Datos.Ordenar([b, a]);
-
-        Assert.Equal(["B", "A"], Titulos());
-    }
-
-    [Fact]
     public void Archivar_la_esconde_y_se_puede_devolver()
     {
         var a = Nueva("A", Sesion);

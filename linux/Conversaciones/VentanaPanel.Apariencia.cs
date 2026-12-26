@@ -34,7 +34,7 @@ public partial class VentanaPanel
         {
             if (!Bloqueado && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
         };
-        Boton("btnNuevo").Flyout = new MenuNuevo(this, Avisar);
+        Boton("btnNuevo").Flyout = new MenuNuevo(this, Avisar, () => Hacer("No pude releer las carpetas", Releer));
         Boton("btnCerrar").Click += (_, _) => Close();
         Boton("btnMinimizar").Click += (_, _) => WindowState = WindowState.Minimized;
         Boton("btnCandado").Click += (_, _) => Cambiar(_preferencias with { Bloqueado = !Bloqueado });
@@ -78,7 +78,8 @@ public partial class VentanaPanel
         Recordar();
         if (!rehacer) return;
         _lista.Children.Clear();
-        Pintar(_fichas);
+        Pintar(_grupos);
+        MostrarEstado();
     }
 
     private void Recordar()

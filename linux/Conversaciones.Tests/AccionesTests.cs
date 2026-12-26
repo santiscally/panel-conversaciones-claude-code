@@ -185,27 +185,6 @@ public class AccionesTests : EntornoGrafico
     }
 
     [Fact]
-    public Task Arrastrar_cambia_el_orden_y_lo_guarda()
-    {
-        Guardar("Primera");
-        Guardar("Segunda", Otra);
-        return EnPanel(v =>
-        {
-            var asa = Tarjetas(v)[0].GetLogicalDescendants().OfType<Asa>().Single();
-            var desde = asa.TranslatePoint(new Point(5, 7), v)!.Value;
-            v.MouseDown(desde, MouseButton.Left);
-            for (var y = 0; y <= 120; y += 20) v.MouseMove(desde + new Point(0, y));
-            v.MouseUp(desde + new Point(0, 120), MouseButton.Left);
-            Dispatcher.UIThread.RunJobs();
-
-            Assert.Equal(["Segunda", "Primera"], Tarjetas(v).Select(t => t.Ficha.Titulo));
-            Hasta(() => Datos.Conversaciones().First().Titulo == "Segunda");
-            Latir(v);
-            Assert.Equal(["Segunda", "Primera"], Tarjetas(v).Select(t => t.Ficha.Titulo));
-        });
-    }
-
-    [Fact]
     public Task Las_etiquetas_se_manejan_desde_la_tarjeta()
     {
         Guardar("Charla");

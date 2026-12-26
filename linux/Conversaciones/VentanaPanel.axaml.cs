@@ -20,11 +20,13 @@ public partial class VentanaPanel : Window
     private readonly DispatcherTimer _latido = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly Arrastre _arrastre;
 
-    private IReadOnlyList<Ficha> _fichas = [];
+    private IReadOnlyList<Grupo> _grupos = [];
     private string _novedad = "";
     private bool _latiendo;
     private int _cambios;
     private DateTime _leido = DateTime.MinValue;
+    private string? _problema;
+    private Lectura? _ultima;
     private DateTime _avisoHasta = DateTime.MinValue;
 
     public VentanaPanel()
@@ -58,7 +60,7 @@ public partial class VentanaPanel : Window
             else
             {
                 Mostrar(lectura);
-                if (lectura.Fichas is not null && _cajon.Vencido) await ReleerCajon();
+                if (lectura.Grupos is not null && _cajon.Vencido) await ReleerCajon();
             }
         }
         catch (Exception ex) { MostrarError(ex); }
@@ -67,25 +69,32 @@ public partial class VentanaPanel : Window
 
     private void Mostrar(Lectura l)
     {
-        if (l.Fichas is not null)
+        if (l.Grupos is not null)
         {
-            Pintar(l.Fichas);
+            Pintar(l.Grupos);
             _cuota.Mostrar(l.Cuota, l.CuotaDe, DateTimeOffset.Now);
             _cajon.Archivadas(l.Archivadas);
             _leido = DateTime.Now;
         }
-        foreach (var t in _lista.Children.OfType<Tarjeta>()) t.Estado(l.Vivas.GetValueOrDefault(t.Ficha.Conv.Sesion), l.RemotoPermitido);
+        _ultima = l;
+        MostrarEstado();
         this.FindControl<PanelCuentas>("cuentas")!.Mostrar(l.Claude, l.GitHub);
         _novedad = l.Sello;
-        if (l.Problema is not null) Avisar(l.Problema);
-        else Resumir();
+        if (l.Grupos is not null || l.Problema is not null) _problema = l.Problema;
+        Resumir();
+    }
+
+    private void MostrarEstado()
+    {
+        if (_ultima is not { } l) return;
+        foreach (var g in _lista.Children.OfType<GrupoCarpeta>()) g.Estado(l.Vivas, l.RemotoPermitido);
     }
 
     private void MostrarError(Exception ex)
     {
         _novedad = "";
         var texto = "No pude leer las conversaciones: " + ex.Message;
-        if (_fichas.Count > 0)
+        if (_grupos.Count > 0)
         {
             Avisar(texto);
             return;
@@ -94,32 +103,26 @@ public partial class VentanaPanel : Window
         _lista.Children.Add(Estilo.Texto(texto, 11, Estilo.Rojo, true));
     }
 
-    private void Pintar(IReadOnlyList<Ficha> fichas)
+    private void Pintar(IReadOnlyList<Grupo> grupos)
     {
-        var tarjetas = _lista.Children.OfType<Tarjeta>().ToDictionary(t => t.Ficha.Conv.Id);
-        _fichas = fichas;
-        var nuevas = fichas.Select(f =>
+        var hechos = _lista.Children.OfType<GrupoCarpeta>().ToDictionary(g => g.Clave);
+        _grupos = grupos;
+        var nuevos = grupos.Select(g =>
         {
-            if (!tarjetas.TryGetValue(f.Conv.Id, out var t)) return new Tarjeta(f, Bloqueado, this);
-            t.Mostrar(f);
-            return t;
+            if (!hechos.TryGetValue(g.Carpeta.Ruta, out var hecho)) return new GrupoCarpeta(g, Bloqueado, this);
+            hecho.Mostrar(g);
+            return hecho;
         }).ToList<Control>();
-        if (nuevas.Count == 0)
-            nuevas.Add(Estilo.Texto(
-                "Todavía no hay conversaciones guardadas. Escribí /save en Claude Code o empezá una con el +.",
-                11, Estilo.Tenue, true));
-        if (nuevas.SequenceEqual(_lista.Children)) return;
-        _lista.Children.Clear();
-        _lista.Children.AddRange(nuevas);
+        GrupoCarpeta.Acomodar(_lista, nuevos);
     }
 
     private void Resumir()
     {
         if (DateTime.Now < _avisoHasta) return;
-        var n = _lista.Children.OfType<Tarjeta>().Count();
-        _pie.Foreground = Estilo.Pincel(Estilo.Tenue);
-        _pie.Text = $"{n} {(n == 1 ? "conversación" : "conversaciones")}  ·  {_leido:HH:mm}";
-        _pie.IsVisible = !Bloqueado && !Colapsado;
+        var n = _grupos.Sum(g => g.Hilos.Count);
+        _pie.Foreground = Estilo.Pincel(_problema is null ? Estilo.Tenue : Estilo.Ambar);
+        _pie.Text = _problema ?? $"{n} {(n == 1 ? "conversación" : "conversaciones")}  ·  {_leido:HH:mm}";
+        _pie.IsVisible = _problema is not null || (!Bloqueado && !Colapsado);
     }
 
     private void Avisar(string texto)

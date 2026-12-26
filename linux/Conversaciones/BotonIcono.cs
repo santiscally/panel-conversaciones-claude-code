@@ -23,6 +23,8 @@ public sealed class BotonIcono : Button
         ["candado-cerrado"] = Cuerpo + "M8 11V7a4 4 0 0 1 8 0v4",
         ["pin"] = "M9 3h6l-1 7 4 4v1H6v-1l4-4zM12 15v6",
         ["arriba"] = "M6 15l6-6 6 6",
+        ["derecha"] = "M9 6l6 6-6 6",
+        ["guardar"] = "M7 4h10v16l-5-4-5 4z",
         ["abajo"] = "M6 9l6 6 6-6",
         ["minimizar"] = "M6 12h12",
         ["cerrar"] = "M6 6l12 12M18 6L6 18",

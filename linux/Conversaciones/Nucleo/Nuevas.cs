@@ -52,7 +52,7 @@ public static class Nuevas
         Transcripts.Ubicar(sesion) is { } u && File.ReadLines(u.Archivo).Any(EsMensaje);
 
     // Un /exit tambien queda escrito como mensaje del usuario, pero no es una charla.
-    private static bool EsMensaje(string linea) =>
+    internal static bool EsMensaje(string linea) =>
         linea.Contains("\"type\":\"assistant\"") ||
         (linea.Contains("\"type\":\"user\"") && !linea.Contains("\"isMeta\":true") &&
          !linea.Contains("<command-name>") && !linea.Contains("<local-command-"));

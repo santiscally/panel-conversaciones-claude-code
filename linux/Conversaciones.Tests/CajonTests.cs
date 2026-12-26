@@ -100,6 +100,8 @@ public class CajonTests : EntornoGrafico
     public Task Desde_el_historial_se_suma_al_panel()
     {
         Suelta("Suelta", Otra);
+        Carpetas.Agregar(Carpeta("suelta-" + Otra[..4]));
+        Desplegar(Carpeta("suelta-" + Otra[..4]), true);
         return EnPanel(v =>
         {
             AbrirHistorial(v, 1);

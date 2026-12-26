@@ -42,6 +42,11 @@ El upsert es **por sesión**, no por título: volver a guardar la misma
 conversación la actualiza, nunca la duplica. Si la renombraste con `/rename`, el
 título nuevo se toma solo.
 
+## Dónde se ve
+
+En el panel, adentro de la carpeta donde empezó la charla. Si esa carpeta no está
+agregada, la charla queda guardada igual pero se ve solo en el historial.
+
 ## Etiquetar, archivar y borrar
 
 Se hacen desde la tarjeta del panel. Para borrar también está
